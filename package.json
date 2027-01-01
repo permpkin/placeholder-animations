@@ -17,6 +17,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./view": "./src/view/index.ts",
+    "./physics": "./src/physics/index.ts",
     "./preview": "./src/preview/index.ts",
     "./animations/*": "./animations/*"
   },
@@ -28,10 +29,20 @@
     "stills": "node scripts/stills.mjs",
     "typecheck": "tsc -p . && tsc -p mcp"
   },
+  "dependencies": {
+    "lucide": "^1.98.0"
+  },
   "peerDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "three": "^0.188.0"
   },
+  "peerDependenciesMeta": {
+    "@dimforge/rapier3d-compat": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",

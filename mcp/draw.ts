@@ -15,8 +15,8 @@ export interface Look {
 
 /** Every pixel is the middle of this many across and down. */
 const FINER = 2;
-/** What can hardly be seen isn't drawn, and everything else is solid. */
-const FAINT = 0.5;
+/** What can hardly be seen, such as glass and light, isn't drawn, and everything else is solid. The grey things of `outlined` are only a little over this. */
+export const FAINT = 0.38;
 /** How much nearer lines are than the faces that they lie on. */
 const NEARER = 0.004;
 const SUN = new Vector3(3, 5, 1).normalize();

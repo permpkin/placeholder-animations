@@ -1,0 +1,51 @@
+import {
+  AlarmClock, Anchor, Angry, Armchair, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, Axe, Backpack, Beef, Bike, Blinds, Bomb, Bone, Box, Boxes, BrickWall, Briefcase, Camera, Car, CarFront, ChefHat,
+  Cigarette, CircleAlert, CircleParking, CloudLightning, Compass, CornerDownRight, createElement, Crosshair, DoorClosed, DoorOpen, Dumbbell, Eye, FileSearch, FlameKindling, Flag, Flashlight, Footprints, Grab, GripHorizontal, Guitar, Hammer, Hand,
+  HandFist, HandHeart, HandHelping, HandMetal, Handshake, Hash, HeartPulse, IdCard, type IconNode, Laugh, LayoutPanelLeft, Link, Lock, Martini, Megaphone, MessageCircle, MessageSquareWarning, Mountain, Move, MoveVertical, Music, PackageOpen,
+  PanelsTopLeft, Paperclip, Pause, PersonStanding, Play, Plane, Pointer, RefreshCw, Rabbit, Scan, Search, Shield, ShieldHalf, Shirt, ShoppingBasket, ShoppingCart, Siren, Skull, Smile, Speech, SquareArrowOutUpRight, Sword, Swords, Target, Toilet,
+  Truck, Tv, Users, UserRoundX, VenetianMask, Volleyball, Warehouse, Waves, Weight, Wind, Wine, Wrench, X, Zap, BedDouble, Bandage,
+} from "lucide";
+
+/** Pictures for headings by their words, for the parts of the page, and for its buttons. */
+const ICONS: Readonly<Record<string, IconNode>> = {
+  // Buttons
+  Clear: X, Play, Pause, Search,
+  // Lines of the timeline
+  Body: PersonStanding, Torso: Shirt, Hit: Zap, Physics: Weight,
+  // Headings above all
+  Attachments: Paperclip, "Upper torso": Shirt, "Lower torso": Footprints, "Full torso": PersonStanding, Group: Users, View: Eye, Reactions: Zap, Tools: Wrench,
+  Skeleton: Bone,
+  // Upper torso
+  Weapons: Crosshair, "Hold and aim": Target, "Reload and care": RefreshCw, "Fire and throw": Bomb, Strike: Sword,
+  Signals: Flag, Directions: Compass, Numbers: Hash, Orders: Megaphone,
+  "Talk and gestures": MessageCircle, "Threats and demands": MessageSquareWarning, Speak: Speech, Gestures: HandMetal,
+  Things: Backpack, Use: Camera, "Eat and smoke": Cigarette, Torch: Flashlight, Mask: VenetianMask, Carry: Grab,
+  Feelings: Smile, Habits: Hand,
+  // Lower torso
+  "Stand and crouch": ArrowDownUp, "Out of a vehicle": SquareArrowOutUpRight, "Stairs and escalators": MoveVertical, Stairs: CornerDownRight, Escalator: MoveVertical, Sit: Armchair, Doors: DoorOpen,
+  Cover: BrickWall, Corners: CornerDownRight, Crouching: ArrowDown, Standing: PersonStanding, "Walk and run": Footprints,
+  // Full torso
+  Move, "Crawl and roll": GripHorizontal, Swim: Waves, Ladder: MoveVertical, Ledge: Grab, "Climb, jump and squeeze": Mountain,
+  Vehicles: Car, "Boot, bonnet and repairs": Wrench, Car: CarFront, Inside: CircleParking, "Get in and out": DoorOpen, "Lean in and out": Move, Humvee: Truck,
+  Bikes: Bike, Bicycle: Bike, Motorbike: Bike, "Dirt bike": Bike, Cruiser: Bike, Scooter: Bike, "Fall and pick up": ArrowDownUp, Tank: ShieldHalf, "Helicopter and rope": Plane, "Mounted guns": Crosshair, Horse: Rabbit, Skateboard: GripHorizontal,
+  Drunk: Wine, "Doors and windows": DoorClosed, "Garage door": Warehouse, "Sliding door": LayoutPanelLeft, "Tilting door": Blinds, Windows: PanelsTopLeft, Door: DoorClosed,
+  Fight: Swords, "Aim lying down": Target, Guns: Crosshair, Knife: Sword, "Mines and grenades": Bomb, "Scout and dig in": Shield,
+  "Give up": Flag, Surrender: Flag, "Hands up": Hand, Handcuffed: Lock,
+  "At a table": Armchair, Chair: Armchair, Toilet, Television: Tv, Hide: Box, "Lie and sleep": BedDouble, "Sleep and wake up": AlarmClock, "Curled up": Anchor, "On the ground": ArrowDown,
+  Wounded: Bandage, "Free time": Guitar, Exercise: Dumbbell, Dance: Music, Sport: Volleyball, "Eat and drink": Beef, "Fun and animals": Laugh,
+  Work: Briefcase, Shop: ShoppingCart, Bar: Martini, Groceries: ShoppingBasket, Boxes, Kitchen: ChefHat, "Pick up and put down": PackageOpen, "Duty and switches": IdCard,
+  // Group
+  Arrests: Siren, Handcuffs: Link, Captives: Lock, "Stop and search": FileSearch, "Drag out": UserRoundX, "Car, left door": CarFront, "Car, right door": CarFront, "Humvee, left door": Truck, "Humvee, right door": Truck,
+  Fights: Swords, Chokes: Angry, Stabs: Sword, Strikes: Hammer, "By hand": HandFist, Bodies: Skull, "On the shoulder": Backpack, Check: Scan, "Carry and drag": Grab, Care: HandHeart, "Make way": ArrowRight, Friends: Handshake,
+  // Reactions
+  Hits: Zap, Head: Smile, Chest: Shirt, "Left shoulder": ArrowLeft, "Right shoulder": ArrowRight, "Left leg": Footprints, "Right leg": Footprints, "Shot down": Skull,
+  "Near misses": Wind, Front: ArrowDown, Behind: ArrowUp, Left: ArrowLeft, Right: ArrowRight, "Hit by a vehicle": Car, Tasered: CloudLightning, "Blasts, gas and fire": FlameKindling, Startled: CircleAlert, Flinches: HandHelping, Shocks: CircleAlert, Alerted: Siren,
+  // Attachments, physics and tools
+  "Blades and clubs": Axe, Ragdoll: Bone, Flinch: HeartPulse, Stagger: Move, "Fall and get up": ArrowDownUp, "Hit by a car": CarFront, Push: Pointer,
+};
+
+/** The picture for some words, or null without one. It is as large as the text around it, and has its colour. */
+export function iconOf(words: string): SVGElement | null {
+  const icon = Object.hasOwn(ICONS, words) ? ICONS[words] : null;
+  return icon && createElement(icon, { class: "icon", width: "1.15em", height: "1.15em", "aria-hidden": "true" });
+}

@@ -1,8 +1,12 @@
+import { iconOf } from "./icons";
+
 /** A button, and whether it is the one in use, if it can be. */
 export type Choice = readonly [label: string, run: () => void, isOn?: () => boolean];
 /** A heading that opens, with buttons and more headings in it. */
 export interface Branch {
   readonly title: string;
+  /** Is it open from the beginning? */
+  readonly isOpen?: boolean;
   readonly choices?: readonly Choice[];
   readonly branches?: readonly Branch[];
 }
@@ -33,6 +37,9 @@ export class Panel {
   private readonly sections: Section[] = [];
   private readonly top: Section[] = [];
   private readonly buttons: Button[] = [];
+  /** What is in the menu from top to bottom: titles and sections. */
+  private readonly rows: HTMLElement[] = [];
+  private readonly titles: { readonly root: HTMLElement; readonly from: number }[] = [];
   private groups = 0;
   /** Which headings were open before something was typed. */
   private opened: ReadonlySet<Section> | null = null;
@@ -41,8 +48,21 @@ export class Panel {
   constructor(private readonly label = "Filter", private readonly key: string | null = null) {}
 
   add(...branches: readonly Branch[]): void {
-    for (const branch of branches) this.top.push(this.section(branch, this.id, ""));
+    // Each title has sections that only close each other.
+    const among = `${this.id}-top-${this.titles.length}`;
+    for (const branch of branches) {
+      const section = this.section(branch, among, "");
+      this.top.push(section);
+      this.rows.push(section.root);
+    }
     this.refresh();
+  }
+  /** A title above the branches that are added next. */
+  title(text: string): void {
+    const root = document.createElement("h2");
+    root.append(...[iconOf(text), text].filter((it) => it !== null));
+    this.rows.push(root);
+    this.titles.push({ root, from: this.top.length });
   }
 
   /** Marks the buttons that are in use. For whenever that changes without a click here. */
@@ -54,11 +74,11 @@ export class Panel {
   build(first: readonly HTMLElement[], second: readonly HTMLElement[]): HTMLElement {
     const root = document.createElement("div");
     root.className = "panel";
-    root.append(...first, ...this.filter(), ...second, ...this.top.map((section) => section.root));
+    root.append(...first, ...this.filter(), ...second, ...this.rows);
     return root;
   }
 
-  private section({ title, choices = [], branches = [] }: Branch, siblings: string, above: string): Section {
+  private section({ title, isOpen = false, choices = [], branches = [] }: Branch, siblings: string, above: string): Section {
     const words = `${above} ${title}`.toLowerCase();
     const own = choices.map(([label, run, isOn]): Button => {
       const root = document.createElement("button");
@@ -72,6 +92,7 @@ export class Panel {
     this.buttons.push(...own);
     const root = document.createElement("details");
     root.name = siblings;
+    root.open = isOpen;
     // Headings of its own come first, because there are fewer of them.
     const among = `${this.id}-${this.groups++}`;
     const inside = branches.map((branch) => this.section(branch, among, words));
@@ -79,7 +100,7 @@ export class Panel {
     const heading = document.createElement("summary");
     const count = document.createElement("span");
     count.textContent = String(buttons.length);
-    heading.append(title, count);
+    heading.append(...[iconOf(title), title, count].filter((it) => it !== null));
     root.append(heading, ...inside.map((section) => section.root), ...own.map((button) => button.root));
     const section = { root, buttons, siblings };
     this.sections.push(section);
@@ -109,6 +130,7 @@ export class Panel {
         if (isFiltering) root.open = true;
         else if (this.opened) root.open = this.opened.has(section);
       }
+      this.titles.forEach(({ root, from }, i) => { root.hidden = this.top.slice(from, this.titles[i + 1]?.from).every((section) => section.root.hidden); });
       if (!isFiltering) this.opened = null;
       nothing.hidden = this.buttons.some(({ root }) => !root.hidden);
     };
@@ -125,6 +147,8 @@ export class Panel {
       e.preventDefault();
       field.select();
     });
-    return [field, nothing];
+    const around = document.createElement("label");
+    around.append(iconOf("Search")!, field);
+    return [around, nothing];
   }
 }

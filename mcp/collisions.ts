@@ -1,5 +1,6 @@
 import { Box3, type BufferGeometry, type Matrix4, type Mesh, type Object3D, Vector3 } from "three";
 import { type Bone, FINGERS, isBone, parentOf } from "../src";
+import { FAINT } from "./draw";
 import { blocksOf, rounded, type Stage } from "./stage";
 
 /** What a body can go into. */
@@ -101,7 +102,7 @@ function solidsOf(root: Object3D, called: string): Solid[] {
   let count = 0;
   root.traverseVisible((thing) => {
     const mesh = thing as Mesh;
-    if (!mesh.isMesh || (mesh.material as { opacity: number }).opacity < 0.5) return;
+    if (!mesh.isMesh || (mesh.material as { opacity: number }).opacity < FAINT) return;
     const { geometry, matrixWorld } = mesh;
     const box = new Box3().setFromObject(mesh, false);
     const middle = box.getCenter(new Vector3());

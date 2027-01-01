@@ -20,7 +20,9 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5180. The menu on the left has everything that people do, by the part of the body that moves, and the one on the right what happens to them, such as hits. Type into a filter to find something: it also looks at the headings. Below the view is a timeline of each animation that you chose. Drag its handle to see any moment, press its name to play it again, or its cross to end only that one. Space pauses everything. The yellow lines are where a movement ends and the next one begins. They are found from how fast the body moves (`previewer/moments.ts`), because the files only have poses at an even rate. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. "Attachments" in the menu has others for all of them, or none.
+Then open http://localhost:5180. The menu on the left has everything that people do, by the part of the body that moves, and the one on the right what happens to them: physics, tools and reactions such as hits. Type into a filter to find something: it also looks at the headings. Below the view is a timeline of each animation that you chose. Drag its handle to see any moment, press its name to play it again, or its cross to end only that one. Space pauses everything. The yellow lines are where a movement ends and the next one begins. They are found from how fast the body moves (`previewer/moments.ts`), because the files only have poses at an even rate. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. "Attachments" in the menu has others for all of them, or none.
+
+"Physics" lets the body fall with [Rapier](https://rapier.rs): limp, or with muscles that follow an animation until it gets up again, thrown by a car, or only flinching above the hips. Chairs, walls and vehicles are solid to whoever falls. With "Push" under "Tools", click any part of a body to push it there, away from you: a nudge, a push that makes it fall and get up, or a shove after which it stays down. Press the tool again to put it away. The cross of the physics in the timeline gives the body back to its animation.
 
 The body is made of plain blocks, with the joints of the skeleton drawn over them. "View" in the menu hides those.
 
@@ -59,7 +61,8 @@ Cameras can go around the body or a bone at any angle and distance, stand anywhe
 | `scripts/stills.mjs` | Draws moments of animations into a picture, without a browser |
 | `src/` | The format and its parser, the skeleton, the rest pose, and where things such as doors and horses are during an animation |
 | `src/view/` | `Clip` and `Hands`, which read an animation and bend fingers with Three.js |
-| `src/preview/` | What a previewer needs: the menu and its headings, partners, and the boxes around an animation |
+| `src/physics/` | `Ragdoll` and `Reflex`, which let Rapier have a body, or a part of one for a moment |
+| `src/preview/` | What a previewer needs: the menu, its headings and icons, partners, and the boxes around an animation |
 | `mcp/` | The server for assistants, and the drawing of pictures without a browser |
 | `previewer/` | The page, the body that it shows, and the grey vehicles and weapons |
 | `.claude/skills/` | Instructions for Claude Code to make more of it |
@@ -93,6 +96,8 @@ import { Clip, Hands } from "placeholder-animations/view";
 ```
 
 `previewer/mannequin.ts` is a short example of a character that plays legs, torso and hits at the same time. A project with characters and models of its own can build its page from `placeholder-animations/preview`: give `Props` an `Actor` and some `Surroundings`. `vehiclesAround` says where vehicles stand, and `HOOKS` how a gun lies in a hand. `previewer/surroundings.ts` uses both.
+
+`placeholder-animations/physics` needs `@dimforge/rapier3d-compat`, which nothing else here does. `previewer/physics.ts` is an example: it gives `Ragdoll` and `Reflex` a world and somebody with bones.
 
 It is TypeScript without a build step, so the project needs a bundler that reads it, such as Vite.
 
@@ -143,6 +148,6 @@ They are plain text, so they also read well as a guide for people.
 
 ## Licence
 
-[Creative Commons Attribution 4.0](LICENSE): use, change and share all of this, also in something that you sell, as long as you give credit and say if you changed it. This is enough:
+The icons of the page are from [Lucide](https://lucide.dev) (ISC), and its physics are [Rapier](https://rapier.rs) (Apache 2.0). Everything else here is under [Creative Commons Attribution 4.0](LICENSE). Use, change and share all of this, also in something that you sell, as long as you give credit and say if you changed it. This is enough:
 
 > Placeholder animations by permpkin, https://github.com/permpkin/placeholder-animations, CC BY 4.0

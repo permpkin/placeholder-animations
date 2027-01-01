@@ -1,13 +1,14 @@
-import { AmbientLight, Color, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
+import { AmbientLight, Color, type Object3D, Raycaster, Vector2, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { AnimationPart } from "../src";
-import { advance, begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
+import { type AnimationPart, type Bone, BONES, type Triple } from "../src";
+import { begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
 import type { Clip } from "../src/view";
 import { answerAssistants } from "./assistant";
 import { loadCollection } from "./files";
 import { IDLE, Mannequin } from "./mannequin";
 import { momentsOf } from "./moments";
+import { type Kind, Physics } from "./physics";
 import { heightOf, surroundingsOf } from "./surroundings";
 import { type Controls, type Line, Timeline } from "./timeline";
 import { weaponFor, type WeaponName, WEAPONS } from "./weapons";
@@ -44,6 +45,7 @@ const lead = new Mannequin(collection.clips, blockBody(COLORS.lead));
 const others = COLORS.others.map((color) => new Mannequin(collection.clips, blockBody(color)));
 const props = new Props(lead, surroundingsOf(lead.root));
 scene.add(lead.root, props.root, ...others.map(({ root }) => root));
+const physics = new Physics(props.root, () => floor.position.y);
 
 /** Seconds since the last movement of the body began. */
 let since = 0;
@@ -52,6 +54,8 @@ let choice: WeaponName | "none" | "fitting" = "fitting";
 let moves = IDLE;
 let gestures = "";
 let hit = "";
+/** The last thing that the physics did to the one in the middle. */
+let variant = "";
 let isPlaying = true;
 /** Does somebody have a handle of the timeline? */
 let isHeld = false;
@@ -61,14 +65,24 @@ function arm(): void {
   lead.take(name === null ? null : WEAPONS[name]);
 }
 function move(name: string): void {
+  const wasLimp = physics.kindOf(lead) === "ragdoll";
+  physics.clear();
+  variant = "";
   since = 0;
   moves = name;
   arm();
   begin(collection, name, lead, others);
   props.show(name);
   floor.position.y = -heightOf(name);
+  // It let go of everything.
+  if (wasLimp && gestures) lead.play(gestures);
+}
+/** Somebody limp can't do anything before it stands again. */
+function stand(): void {
+  if (physics.kindOf(lead) === "ragdoll") move(moves);
 }
 function gesture(name: string): void {
+  stand();
   gestures = name;
   arm();
   lead.play(name);
@@ -89,6 +103,7 @@ function drop(): void {
   props.hold("");
 }
 function strike(name: string): void {
+  stand();
   hit = name;
   lead.play(name);
 }
@@ -103,12 +118,82 @@ menu.add({
   choices: [["The one that fits", () => choose("fitting"), () => choice === "fitting"], ["No weapon", () => choose("none"), () => choice === "none"]],
   branches: [{ title: "Guns", choices: weapons(["pistol", "rifle", "machine-gun"]) }, { title: "Blades and clubs", choices: weapons(["knife", "hatchet", "bat"]) }],
 }, ...actions, { title: "View", choices: [["Skeleton", () => { isShown.skeleton = !isShown.skeleton; camera.layers[isShown.skeleton ? "enable" : "disable"](SKELETON); }, () => isShown.skeleton]] });
-const happens = new Panel("Filter reactions");
+/** What the physics do: how, metres a second to the left, up and ahead, and the bone that they go to, or all of the body. */
+const VARIANTS: Readonly<Record<string, Readonly<Record<string, readonly [kind: Kind, push: Triple, bone: Bone | null, animation?: string]>>>> = {
+  Ragdoll: {
+    "Shot from the front": ["ragdoll", [0, 0, -3], "chest"], "Shot from behind": ["ragdoll", [0, 0, 3], "chest"], "Shot in the head": ["ragdoll", [0, 0, -3], "head"],
+    "Shot in the leg": ["ragdoll", [0, 0, -3], "leftLowerLeg"], "Blown away": ["ragdoll", [2, 2.5, -4], null], "Just goes limp": ["ragdoll", [0, 0, 0], null],
+  },
+  "Fall and get up": {
+    "Knocked backwards": ["fall", [0, 0, -3], "chest"], "Knocked forwards": ["fall", [0, 0, 3], "chest"], "Knocked to the left": ["fall", [3, 0, 0], "chest"], "Knocked to the right": ["fall", [-3, 0, 0], "chest"], "Thrown by a blast": ["fall", [1, 2.5, -4], null],
+  },
+  "Hit by a car": Object.fromEntries((["front", "behind", "left", "right"] as const).map((side) => [`Hit by a car, ${side}`, ["toss", [0, 0, 0], null, `car-hit-${side}`]])),
+  Flinch: {
+    "Flinch, chest": ["flinch", [0, 0, -3], "chest"], "Flinch, back": ["flinch", [0, 0, 3], "chest"], "Flinch, head": ["flinch", [0, 0, -3], "head"], "Flinch, left arm": ["flinch", [0, 0, -4], "leftUpperArm"], "Flinch, right arm": ["flinch", [0, 0, -4], "rightUpperArm"],
+  },
+};
+const KINDS = Object.assign({}, ...Object.values(VARIANTS)) as (typeof VARIANTS)[string];
+async function happen(name: string): Promise<void> {
+  const [kind, [left, up, ahead], bone, animation] = KINDS[name];
+  await physics.load();
+  // Whoever lies there stands up first, and everybody falls from what they did.
+  if (animation) move(animation);
+  else if (physics.kindOf(lead) && kind !== "flinch") move(moves);
+  isPlaying = true;
+  variant = name;
+  const { y } = lead.root.rotation;
+  const [sin, cos] = [Math.sin(y), Math.cos(y)];
+  physics.push(lead, kind, [left * cos + ahead * sin, up, ahead * cos - left * sin], bone);
+  for (const panel of [menu, happens]) panel.refresh();
+}
+/** Metres a second that each tool gives to where the body was clicked, and what comes of it. */
+const PUSHES = { "Nudge, stays standing": ["flinch", 3], "Push over": ["fall", 3.5], "Shove hard, goes limp": ["ragdoll", 6] } as const satisfies Record<string, readonly [Kind, number]>;
+type Push = keyof typeof PUSHES;
+let tool: Push | null = null;
+function use(name: Push | null): void {
+  tool = name;
+  canvas.classList.toggle("pushes", tool !== null);
+  // It is there by the first click.
+  if (tool) void physics.load();
+}
+const happens = new Panel("Filter these");
+happens.title("Physics");
+happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => void happen(name), () => variant === name]) })));
+happens.title("Tools");
+happens.add({ title: "Push", isOpen: true, choices: (Object.keys(PUSHES) as Push[]).map((name): Choice => [name, () => use(tool === name ? null : name), () => tool === name]) });
+happens.title("Reactions");
 happens.add(...reactions);
-const heading = document.createElement("h2");
-heading.textContent = "Reactions";
-const right = happens.build([heading], []);
+const right = happens.build([], []);
 right.classList.add("right");
+/** Clicks that don't turn the view push whoever is under them, away from the camera. */
+const STILL = 5;
+/** Share of a push that goes up or down. */
+const LEVEL = 0.3;
+const ray = new Raycaster();
+const pointer = new Vector2();
+const pressed = new Vector2();
+const boneOf = (part: Object3D | null): Bone | null => (part === null ? null : (BONES as readonly string[]).includes(part.name) ? (part.name as Bone) : boneOf(part.parent));
+async function pushAt(x: number, y: number): Promise<void> {
+  if (!tool) return;
+  const { left, top, width, height } = canvas.getBoundingClientRect();
+  ray.setFromCamera(pointer.set(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
+  const people = [lead, ...others].filter(({ root }) => root.visible);
+  const [first] = people.flatMap((who) => ray.intersectObject(who.root).map((met) => ({ who, met, bone: boneOf(met.object) }))).filter(({ bone }) => bone !== null).sort((a, b) => a.met.distance - b.met.distance);
+  if (!first) return;
+  const name = tool;
+  const [kind, speed] = PUSHES[name];
+  const way = ray.ray.direction.clone();
+  way.y *= LEVEL;
+  way.normalize().multiplyScalar(speed);
+  await physics.load();
+  isPlaying = true;
+  if (first.who === lead) variant = name;
+  physics.push(first.who, kind, way.toArray(), first.bone, first.met.point);
+}
+canvas.addEventListener("pointerdown", ({ clientX, clientY }) => pressed.set(clientX, clientY));
+canvas.addEventListener("pointerup", ({ clientX, clientY, button }) => {
+  if (button === 0 && pressed.distanceTo(pointer.set(clientX, clientY)) < STILL) void pushAt(clientX, clientY);
+});
 /** What the line of the body shows: after sitting down comes sitting, but whoever only stands again can still do the last thing once more. */
 const bodyOf = (): string => {
   const { name } = lead.playing.body.clip;
@@ -119,11 +204,13 @@ const does: Controls = {
     isPlaying = true;
     if (part === "Body") move(bodyOf());
     else if (part === "Torso") gesture(gestures);
-    else strike(hit);
+    else if (part === "Hit") strike(hit);
+    else if (variant in KINDS) void happen(variant);
   },
   clear(part) {
     if (part === "Body") move(IDLE);
     else if (part === "Torso") drop();
+    else if (part === "Physics") move(moves);
     else {
       hit = "";
       lead.recover();
@@ -131,6 +218,8 @@ const does: Controls = {
     if (!isPlaying) lead.settle();
   },
   seek(part, seconds) {
+    // Nobody can go back in time in the physics.
+    if (physics.isOn) move(moves);
     if (part === "Body") {
       // Everybody in it begins again, and gets to the same moment.
       const { body } = lead.playing;
@@ -166,6 +255,8 @@ function tell(): void {
   const lines = [line("Body", bodyOf(), body)];
   if (gestures) lines.push(line("Torso", gestures, torso));
   if (hit) lines.push(line("Hit", hit, struck));
+  if (physics.kindOf(lead)) lines.push({ part: "Physics", animation: variant, seconds: null, moments: [], isSeen: true, now: physics.secondsOf(lead), canClear: true });
+  else variant = "";
   if (timeline.show(lines, isPlaying)) for (const panel of [menu, happens]) panel.refresh();
 }
 document.querySelector(".loading")!.remove();
@@ -213,7 +304,7 @@ renderer.setAnimationLoop((time) => {
   }
   if (isPlaying && !isHeld) {
     since += seconds;
-    for (const actor of [lead, ...others]) if (actor.root.visible) advance(actor, seconds);
+    physics.update([lead, ...others].filter(({ root }) => root.visible), seconds);
   }
   props.update(since);
   tell();

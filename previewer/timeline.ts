@@ -1,12 +1,12 @@
-import { titled } from "../src/preview";
+import { iconOf, titled } from "../src/preview";
 
 /** An animation that was chosen, on a line of its own. */
 export interface Line {
   /** Which part of the body it has. */
   readonly part: string;
   readonly animation: string;
-  /** How long it takes, and how far it is, in seconds. */
-  readonly seconds: number;
+  /** How long it takes, or null for what has no end and can't be gone through, and how far it is, in seconds. */
+  readonly seconds: number | null;
   readonly now: number;
   /** The seconds of its key moments. */
   readonly moments: readonly number[];
@@ -27,7 +27,7 @@ export interface Controls {
 }
 interface Row {
   readonly root: HTMLElement;
-  readonly handle: HTMLInputElement;
+  readonly handle: HTMLInputElement | null;
   readonly time: HTMLElement;
 }
 
@@ -71,7 +71,7 @@ export class Timeline {
       this.isPlaying = isPlaying;
       this.toggle.title = isPlaying ? "Pause (space)" : "Play (space)";
       this.toggle.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
-      this.toggle.classList.toggle("paused", !isPlaying);
+      this.toggle.replaceChildren(iconOf(isPlaying ? "Pause" : "Play")!);
     }
     const names = lines.map(({ part, animation }) => `${part} ${animation}`).join();
     const isNew = names !== this.shown;
@@ -83,8 +83,8 @@ export class Timeline {
     lines.forEach(({ now, seconds, isSeen }, i) => {
       const { root, handle, time } = this.rows[i];
       root.classList.toggle("over", !isSeen);
-      handle.value = String(now);
-      const text = `${now.toFixed(2)} / ${seconds.toFixed(2)} s`;
+      if (handle) handle.value = String(now);
+      const text = seconds === null ? `${now.toFixed(2)} s` : `${now.toFixed(2)} / ${seconds.toFixed(2)} s`;
       if (time.textContent !== text) time.textContent = text;
     });
     return isNew;
@@ -96,14 +96,19 @@ export class Timeline {
     const root = document.createElement("div");
     root.className = "line";
     const cross = button(`Clear ${title}`, () => controls.clear(part));
-    cross.textContent = "\u00d7";
+    cross.append(iconOf("Clear")!);
     cross.style.visibility = canClear ? "" : "hidden";
     const name = button(`Play ${title} again`, () => controls.again(part));
     name.className = "name";
     const label = document.createElement("small");
     label.textContent = part;
-    name.append(label, title);
+    const words = document.createElement("b");
+    words.textContent = title;
+    name.append(iconOf(part)!, label, words);
     const track = document.createElement("div");
+    const time = document.createElement("span");
+    root.append(cross, name, track, time);
+    if (seconds === null) return { root, handle: null, time };
     track.className = "track";
     const marks = document.createElement("div");
     marks.append(...moments.map((moment) => {
@@ -118,8 +123,6 @@ export class Timeline {
     handle.addEventListener("pointerdown", () => controls.hold(true));
     for (const end of ["pointerup", "pointercancel"] as const) handle.addEventListener(end, () => controls.hold(false));
     track.append(marks, handle);
-    const time = document.createElement("span");
-    root.append(cross, name, track, time);
     return { root, handle, time };
   }
 }

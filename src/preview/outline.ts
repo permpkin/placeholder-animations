@@ -1,7 +1,7 @@
 import { type BufferGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, type Material, Mesh, type Object3D } from "three";
 
 /** How opaque what only stands around is, so that people stand out. */
-const OPACITY = 0.9;
+const OPACITY = 0.4;
 /** Degrees between two faces from which on the edge between them has a line. */
 const SHARP = 15;
 const WHITE = new LineBasicMaterial({ color: 0xffffff });

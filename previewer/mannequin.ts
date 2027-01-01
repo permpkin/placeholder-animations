@@ -2,6 +2,7 @@ import { type Object3D, Quaternion, Vector3 } from "three";
 import { type Bone, BONES, HAND_NUMBERS, isUpper } from "../src";
 import { type Actor, travel } from "../src/preview";
 import { type Clip, Hands, HOOKS, isHook, KEEPERS } from "../src/view";
+import type { Limp } from "../src/physics";
 import type { Weapon } from "./weapons";
 
 /** The torso turns these further than the legs do. It takes over the others. */
@@ -29,7 +30,7 @@ const turnOf = ({ clip, seconds }: Playing, bone: number, out: Quaternion): Quat
 };
 
 /** A body that moves. It plays one animation of the legs or the whole body, one of the torso and a hit, all at once. */
-export class Mannequin implements Actor {
+export class Mannequin implements Actor, Limp {
   private readonly bones: readonly Object3D[];
   private readonly hands: Hands;
   private readonly rest: Vector3;
@@ -49,6 +50,7 @@ export class Mannequin implements Actor {
   private readonly origin = { place: new Vector3(), yaw: 0 };
   private since = 1;
   private blend = 1;
+  private isLimp = false;
 
   /** `root` has the bones of `src/skeleton.ts` in it, by their names. */
   constructor(private readonly clips: ReadonlyMap<string, Clip>, readonly root: Object3D) {
@@ -120,6 +122,29 @@ export class Mannequin implements Actor {
     this.pose();
   }
 
+  bone(name: Bone): Object3D {
+    return this.bones[BONES.indexOf(name)];
+  }
+  /** Moves no bones until `wake`. */
+  goLimp(): void {
+    this.isLimp = true;
+  }
+  wake(): void {
+    this.isLimp = false;
+  }
+  /** The model of its weapon. */
+  get held(): Object3D | null {
+    return this.weapon?.model ?? null;
+  }
+  drop(): Object3D | null {
+    const model = this.held;
+    if (model) this.root.parent!.attach(model);
+    this.weapon = null;
+    return model;
+  }
+  /** Only one hand holds things here. */
+  regrip(): void {}
+
   /** Ends a hit before it is over. */
   recover(): void {
     if (!this.hit) return;
@@ -170,6 +195,7 @@ export class Mannequin implements Actor {
   }
 
   update(seconds: number): void {
+    if (this.isLimp) return;
     const { body, torso, hit } = this;
     this.since += seconds;
     for (const playing of [body, torso, hit]) if (playing) playing.seconds += seconds;
