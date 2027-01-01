@@ -9,6 +9,7 @@ const ADDS: ReadonlySet<Bone> = new Set(["spine", "chest", "neck", "head"]);
 export const IDLE = "idle";
 /** Seconds of each step in which somebody gets to where they are at some moment. */
 const STEP = 1 / 60;
+const JUST_BEFORE = 0.001;
 
 interface Playing {
   readonly clip: Clip;
@@ -91,15 +92,27 @@ export class Mannequin implements Actor {
       this.seekBody(seconds - until);
       return;
     }
-    this.body.seconds = seconds;
-    if (this.goesAlong && this.torso) this.torso.seconds = seconds;
+    this.goTo(this.body, seconds);
+    if (this.goesAlong && this.torso) this.goTo(this.torso, seconds);
     this.settle();
   }
   /** The same for a gesture or a hit that it has. */
   seek(part: "torso" | "hit", seconds: number): void {
     const playing = this[part];
-    if (playing) playing.seconds = seconds;
+    if (playing) this.goTo(playing, seconds);
     this.settle();
+  }
+  /** Goes to some seconds. A weapon that stays just as it was at some moment has to be seen there first. */
+  private goTo(playing: Playing, seconds: number): void {
+    for (const [from, holder] of this.weapon ? playing.clip.animation.gun : []) {
+      if (from > seconds) break;
+      if (isHook(holder) || from === 0) continue;
+      for (const moment of [from - JUST_BEFORE, from]) {
+        playing.seconds = moment;
+        this.settle();
+      }
+    }
+    playing.seconds = seconds;
   }
   /** Ends a change from one animation to another at once. */
   settle(): void {

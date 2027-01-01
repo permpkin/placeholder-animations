@@ -78,6 +78,8 @@ The second one draws rows of moments without a browser, and prints jumps and fee
 - the gun is somewhere sensible the whole time, and the start and end fit `idle` or `next`
 - a torso animation also looks right with `--legs=walk` and `--legs=sit`
 
+When `npm run dev` runs, the tools of the MCP server `placeholder-animations` do more than the stills: `check_animation` finds jumps, feet that slide and limbs in each other with their moments, `find_collisions` also finds partners and props, `render_stills` looks at one bone from close by or from another bone, and its `adjust` tries other turns of a bone before you change the code.
+
 Fix and look again until it is right. Then see with `git status` which animations have changed. On some computers a few others differ by a hair: put those back with `git restore`, after `npm run compare` has shown that they are the same.
 
 ## 6. Hand over

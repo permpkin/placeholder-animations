@@ -24,6 +24,30 @@ Then open http://localhost:5180. The menu on the left has everything that people
 
 The body is made of plain blocks, with the joints of the skeleton drawn over them. "View" in the menu hides those.
 
+## Let an assistant look at them
+
+`npm run dev` also has an [MCP](https://modelcontextprotocol.io) server at http://localhost:5180/mcp, for Claude Code and other assistants. Claude Code finds it by itself in this folder (`.mcp.json`). Elsewhere, while the page runs:
+
+```bash
+claude mcp add --transport http placeholder-animations http://localhost:5180/mcp
+```
+
+It only looks: nothing there writes files.
+
+| Tool | Gives |
+| --- | --- |
+| `list_animations` | Animations by words in their name or heading |
+| `read_animation` | Key moments, how far each bone turns, partners, who has the gun, the lines of `source/` that make it, and the raw numbers of bones |
+| `read_skeleton` | Bones, parents, joints in the T-pose and sizes of the blocks |
+| `sample_bones` | Places, turns, directions and speeds of bones at any moments, also as seen from another bone |
+| `measure` | The distance between two bones or places over time, or the angle at a joint |
+| `find_collisions` | What goes into the body itself, partners, props, vehicles, the weapon or the ground: from when to when, how deep and where |
+| `check_animation` | Usual faults: jumps, feet that slide, limbs in each other, a round or an end that doesn't fit |
+| `render_stills` | Pictures of any moments from any cameras, without a browser |
+| `page` | What the page in the browser shows now, or shows something there |
+
+Cameras can go around the body or a bone at any angle and distance, stand anywhere, or sit on a bone and look along it or at another one, with perspective or without. `adjust` turns or moves bones after the animation has, in every tool that looks at a moment, so a change can be seen and measured before the code is written. You can just ask: "show kick-body from the head at the second kick, and the same with the right knee bent 15 degrees more".
+
 ## What is where
 
 | Folder | Holds |
@@ -36,6 +60,7 @@ The body is made of plain blocks, with the joints of the skeleton drawn over the
 | `src/` | The format and its parser, the skeleton, the rest pose, and where things such as doors and horses are during an animation |
 | `src/view/` | `Clip` and `Hands`, which read an animation and bend fingers with Three.js |
 | `src/preview/` | What a previewer needs: the menu and its headings, partners, and the boxes around an animation |
+| `mcp/` | The server for assistants, and the drawing of pictures without a browser |
 | `previewer/` | The page, the body that it shows, and the grey vehicles and weapons |
 | `.claude/skills/` | Instructions for Claude Code to make more of it |
 

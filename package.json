@@ -26,15 +26,18 @@
     "make": "node scripts/make.mjs",
     "compare": "node scripts/compare.mjs",
     "stills": "node scripts/stills.mjs",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p . && tsc -p mcp"
   },
   "peerDependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "three": "^0.188.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "zod": "^4.6.6"
   }
 }

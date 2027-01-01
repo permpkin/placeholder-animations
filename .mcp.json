@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "placeholder-animations": {
+      "type": "http",
+      "url": "http://localhost:5180/mcp"
+    }
+  }
+}

@@ -4,11 +4,12 @@ import type { AnimationPart } from "../src";
 import { advance, begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
 import type { Clip } from "../src/view";
-import { Collection } from "./collection";
+import { answerAssistants } from "./assistant";
+import { loadCollection } from "./files";
 import { IDLE, Mannequin } from "./mannequin";
 import { momentsOf } from "./moments";
 import { heightOf, surroundingsOf } from "./surroundings";
-import { type Line, Timeline } from "./timeline";
+import { type Controls, type Line, Timeline } from "./timeline";
 import { weaponFor, type WeaponName, WEAPONS } from "./weapons";
 
 const COLORS = { lead: 0xb4b4ba, others: [0x86a3bf, 0x9db58a], ground: 0x4b5158, sky: 0x2a2f36 };
@@ -38,7 +39,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.95, 0);
 controls.enableDamping = true;
 
-const collection = await Collection.load();
+const collection = await loadCollection();
 const lead = new Mannequin(collection.clips, blockBody(COLORS.lead));
 const others = COLORS.others.map((color) => new Mannequin(collection.clips, blockBody(color)));
 const props = new Props(lead, surroundingsOf(lead.root));
@@ -113,7 +114,7 @@ const bodyOf = (): string => {
   const { name } = lead.playing.body.clip;
   return name === IDLE ? moves : name;
 };
-const timeline = new Timeline({
+const does: Controls = {
   again(part) {
     isPlaying = true;
     if (part === "Body") move(bodyOf());
@@ -146,7 +147,8 @@ const timeline = new Timeline({
   },
   hold: (held) => { isHeld = held; },
   toggle: () => { isPlaying = !isPlaying; },
-});
+};
+const timeline = new Timeline(does);
 document.body.append(menu.build([], []), right, timeline.root);
 const moments = new Map<string, readonly number[]>();
 /** The line of an animation that was chosen. One that is over has its handle at the end. */
@@ -168,6 +170,35 @@ function tell(): void {
 }
 document.querySelector(".loading")!.remove();
 move(IDLE);
+answerAssistants({
+  show({ body, torso, hit: struck, weapon, time, playing, camera: seen }) {
+    if (weapon !== undefined) choose(weapon);
+    if (body !== undefined) move(body);
+    if (torso !== undefined) torso === "" ? drop() : gesture(torso);
+    if (struck !== undefined) struck === "" ? does.clear("Hit") : strike(struck);
+    if (time !== undefined) {
+      does.seek("Body", time);
+      if (gestures) does.seek("Torso", time);
+      if (hit) does.seek("Hit", time);
+    }
+    if (playing !== undefined) isPlaying = playing;
+    if (seen) {
+      camera.position.set(...seen.position);
+      controls.target.set(...seen.target);
+      controls.update();
+    }
+    for (const panel of [menu, happens]) panel.refresh();
+  },
+  state() {
+    const { body, torso, hit: struck } = lead.playing;
+    const { seconds, repeats } = body.clip.animation;
+    return {
+      body: body.clip.name, bodyTime: repeats ? body.seconds % seconds : body.seconds,
+      torso: gestures || null, torsoTime: gestures && torso ? torso.seconds : null, hit: hit || null, hitTime: struck?.seconds ?? null,
+      weapon: choice, isPlaying, camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov },
+    };
+  },
+});
 
 const timer = new Timer();
 timer.connect(document);
