@@ -1,6 +1,6 @@
 # Placeholder animations
 
-1,104 animations for human characters, the code that makes them, and a page to look at them. They are plain JSON, so any engine can read them, and there is a small player for Three.js.
+1,115 animations for human characters, the code that makes them, and a page to look at them. They are plain JSON, so any engine can read them, and there is a small player for Three.js.
 
 They cover walking, running, crawling and swimming, sitting, eating and sleeping, talking and waving, fights, injuries, work at tables and counters, doors, windows, ladders and stairs, cars, bikes, a tank and a helicopter, and much that two people do together. Many have variations for somebody with a hurt arm or leg.
 
@@ -113,7 +113,7 @@ Find the file in `source/` that is closest, add to it, and run:
 npm run make
 ```
 
-That takes about a minute and writes all of `animations/` again. `source/rig.mjs` has the tools and `source/together.mjs` those for two people. A new file has to be imported in `scripts/make.mjs`. Afterwards `source/clearing.mjs` gets arms and legs out of the body and out of each other, so the result differs a little from the moments.
+That takes about a minute and writes all of `animations/` again. `npm run make -- <animation>...` only writes those, which is faster while you try something. `source/rig.mjs` has the tools and `source/together.mjs` those for two people. A new file has to be imported in `scripts/make.mjs`. Afterwards `source/clearing.mjs` gets arms and legs out of the body and out of each other, so the result differs a little from the moments.
 
 To look at some without a browser, draw a row of moments for each:
 

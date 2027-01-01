@@ -184,6 +184,8 @@ export function gripped(m, gun) {
 }
 /** Sideways, so that both hands reach the gun and it still points ahead. */
 export const SIDEWAYS = { spine: [0, -10, 0], chest: [0, -16, 0], neck: [0, 10, 0], head: [0, 16, 0] };
+/** On the way from one of these bodies to the other one, as the gun goes to the shoulder. */
+export const sighted = (t) => Object.fromEntries(Object.entries(SIGHTED).map(([bone, turn]) => [bone, mix(SIDEWAYS[bone] ?? [0, 0, 0], turn, t)]));
 export const POUCH = { at: [0.2, 1.0, 0.1], fingers: [-0.4, -0.9, 0.2], palm: [-0.8, 0, -0.5], fist: 40 };
 
 make("hold-rifle", { repeats: true, part: "torso", seconds: 4 }, (time) => {
@@ -192,11 +194,13 @@ make("hold-rifle", { repeats: true, part: "torso", seconds: 4 }, (time) => {
   return { ...SIDEWAYS, gun, leftHand: under(gun) };
 });
 
-/** At the shoulder, with the head leaning over it. */
+/** The end of the stock in the hollow before the right shoulder, and the barrel ahead for a body that stands as `SIGHTED`. */
+export const SHOULDERED = { at: [0.018, 1.335, 0.28], along: [0.56, 0, 0.83], up: [0, 1, 0], elbow: [-0.9, -0.8, -0.2] };
+/** Further sideways than with the gun before the chest, with the left shoulder ahead and the cheek on the stock. */
+export const SIGHTED = { spine: [0, -13, 0], chest: [2, -21, 0], neck: [10, 13, 10], head: [10, 21, 9], leftShoulder: [0, -14, 0] };
 make("aim-rifle", { repeats: true, part: "torso", seconds: 4 }, (time) => {
-  const gun = { at: [-0.09, 1.38, 0.2], along: [0.44, 0.0, 0.9], elbow: [-1, -0.5, -0.3] };
-  gun.at = add(gun.at, [0, wave(time / 4) * 0.003, 0]);
-  return { ...SIDEWAYS, neck: [4, 10, 4], head: [6, 16, 9], gun, leftHand: under(gun) };
+  const gun = { ...SHOULDERED, at: add(SHOULDERED.at, [0, wave(time / 4) * 0.003, 0]) };
+  return { ...SIGHTED, gun, leftHand: under(gun) };
 });
 
 /** Low, and ready to be raised. */
@@ -288,7 +292,7 @@ make("crawl-idle", { repeats: true, part: "whole", seconds: 5 }, (time) => {
 /** Up on both elbows behind a gun, with the legs apart. The simulation turns the upper body from there, and the legs only follow. */
 export const PROPPED = { place: above([0, LOW, BEHIND]), hips: [84, 0, 0], spine: [-9, 0, 0], chest: [-17, 0, 0], leftFoot: lyingFoot(1, -0.74, 0.24), rightFoot: lyingFoot(-1, -0.74, 0.24) };
 for (const [name, held, support, head] of [
-  ["rifle", { at: [-0.1, 0.31, 0.5], along: [0.06, 0, 1], up: [0, 1, 0], elbow: [-0.6, -1, 0] }, under, { neck: [-22, 0, 5], head: [-24, 0, 12] }],
+  ["rifle", { at: [-0.125, 0.3, 0.5], along: [0.06, 0, 1], up: [0, 1, 0], elbow: [-0.6, -1, 0] }, under, { neck: [-22, 0, 5], head: [-24, 0, 12] }],
   ["pistol", { at: [-0.02, 0.33, 0.72], along: [0, 0, 1], up: [0, 1, 0], elbow: [-0.6, -1, 0] }, around, { neck: [-22, 0, 0], head: [-26, 0, 2] }],
 ]) {
   make(`aim-prone-${name}`, { repeats: true, part: "whole", seconds: 4 }, (time) => {

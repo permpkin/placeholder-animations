@@ -1,5 +1,5 @@
 // Soldiers who are not sure: they hesitate, look again, fumble and get stuck.
-import { LOWERED, POUCH, READY, SIDEWAYS, under } from "./basics.mjs";
+import { LOWERED, POUCH, READY, SHOULDERED, SIDEWAYS, SIGHTED, under } from "./basics.mjs";
 import { BENDS, BENT, hand, kneeling, stands, upper, whole } from "./moments.mjs";
 import { add, keys, make, track, wave, world } from "./rig.mjs";
 import { LOOSE, treads } from "./together.mjs";
@@ -7,15 +7,15 @@ import { LOOSE, treads } from "./together.mjs";
 const HELD = { ...READY, up: [0, 1, 0] };
 const LOW = { ...LOWERED, up: [0, 1, 0] };
 const STILL = [0, 1, 0, 0, 0];
-const SHOULDERED = { at: [-0.09, 1.38, 0.2], along: [0.44, 0, 0.9], up: [0, 1, 0], elbow: [-1, -0.5, -0.3] };
 
 {
   // Has the sights on somebody, sees who it is, drops the barrel and holds up a hand.
   const open = hand([0.3, 1.42, 0.34], [0.1, 0.95, 0.2], [0, 0.2, 1], [0.9, -1, 0], "open");
-  const [gun, left, head] = [track([0, SHOULDERED], [0.45, SHOULDERED], [0.85, LOW], [2.1, LOW], [2.6, HELD]), track([0, under(SHOULDERED)], [0.45, under(SHOULDERED)], [0.95, open], [1.2, { ...open, at: add(open.at, [0, 0.03, 0.02]) }], [1.8, open], [2.6, under(HELD)]), keys([0, [2, 6, 9, 1]], [0.4, [2, 6, 9, 1]], [0.6, [-8, 0, 0, 1]], [1, [6, 0, 0, 0]], [1.3, [-2, 10, 0, 0]], [1.5, [0, -10, 0, 0]], [1.7, [0, 6, 0, 0]], [2.6, [0, 0, 0, 1]])];
+  const [gun, left, head] = [track([0, SHOULDERED], [0.45, SHOULDERED], [0.85, LOW], [2.1, LOW], [2.6, HELD]), track([0, under(SHOULDERED)], [0.45, under(SHOULDERED)], [0.95, open], [1.2, { ...open, at: add(open.at, [0, 0.03, 0.02]) }], [1.8, open], [2.6, under(HELD)]), keys([0, [0, 0, 1, 0]], [0.4, [0, 0, 1, 0]], [0.6, [-14, 0, 0.8, 0]], [1, [6, 0, 0, 0]], [1.3, [-2, 10, 0, 0]], [1.5, [0, -10, 0, 0]], [1.7, [0, 6, 0, 0]], [2.6, [0, 0, 0, 1]])];
   make("lower-gun-at-friend", { part: "torso", seconds: 2.6, blend: 0.12 }, (time) => {
-    const [nod, look, tilt, t] = head(time);
-    return { spine: [1, -10 * t, 0], chest: [1, -16 * t, 0], neck: [nod * 0.4, 10 * t + look * 0.4, tilt * 0.4], head: [nod * 0.6, 16 * t + look * 0.6, tilt * 0.6], gun: gun(time), leftHand: left(time) };
+    const [nod, look, aims, holds] = head(time);
+    const body = Object.fromEntries(Object.entries(SIGHTED).map(([bone, turn]) => [bone, turn.map((v, i) => v * aims + (SIDEWAYS[bone]?.[i] ?? 0) * holds)]));
+    return { ...body, neck: add(body.neck, [nod * 0.4, look * 0.4, 0]), head: add(body.head, [nod * 0.6, look * 0.6, 0]), gun: gun(time), leftHand: left(time) };
   });
 }
 {

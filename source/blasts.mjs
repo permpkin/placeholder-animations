@@ -17,8 +17,8 @@ const kicks = keys([0, [0]], ...SHOTS.flatMap((t) => [[t, [0]], [t + 0.03, [1]],
   const seconds = 1.7;
   const out = keys([0, [0]], [0.4, [1]], [1.2, [1]], [seconds, [0]]);
   for (const [side, m, body, gun] of [
-    ["left", 1, { facing: 170, place: [0.12, 0.8, 0.12] }, { at: [0.6, 1.38, 0.2], along: [0.25, 0, 1], up: [0, 1, 0], elbow: [0.3, -1, -0.6] }],
-    ["right", -1, { facing: 258, place: [-0.2, 0.79, 0.02] }, { at: [-0.6, 1.38, 0.16], along: [-0.25, 0, 1], up: [0, 1, 0], elbow: [-0.2, -1, -0.5] }],
+    ["left", 1, { facing: 170, place: [0.12, 0.8, 0.12] }, { at: [0.6, 1.2, 0.2], along: [0.25, 0, 1], up: [0, 1, 0], elbow: [0.3, -1, -0.6] }],
+    ["right", -1, { facing: 258, place: [-0.2, 0.79, 0.02] }, { at: [-0.6, 1.2, 0.16], along: [-0.25, 0, 1], up: [0, 1, 0], elbow: [-0.2, -1, -0.5] }],
   ]) {
     const covered = animations[`cover-${side}`].poseAt(0);
     make(`blind-fire-${side}`, { part: "whole", seconds, next: `cover-${side}`, blend: 0.15 }, (time) => {

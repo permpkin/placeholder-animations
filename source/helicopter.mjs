@@ -4,7 +4,7 @@ import { CHIEFS, FLOOR, GUNNERS, GUNS, ON_ROPE, ROPES, SEAT, TROOPS } from "../s
 import { CROUCHED, gripped, READY, under } from "./basics.mjs";
 import { KNEE, KNEELS, stands } from "./moments.mjs";
 import { above, add, ANKLE, keys, make, mirrored, step, travelling, wave, world } from "./rig.mjs";
-import { acting, gunUntil, LOOSE, treads, trunk } from "./together.mjs";
+import { acting, gunUntil, LOOSE, ON_ROPE_AT, onRope, ROPE_FEET, treads, trunk } from "./together.mjs";
 
 const NO_GUN = [[0, "side"]];
 const SIDES = [["left", 1], ["right", -1]];
@@ -135,11 +135,7 @@ for (const [side, m] of SIDES) {
 }
 
 /** On a rope, as `slide-rope` in crossing.mjs begins. */
-const SLIDES = {
-  place: [0, 0.88, -0.02], moves: [4, 4, 22, 12, 0],
-  leftFoot: { at: [0.045, 0.2, 0.2], turn: [30, -8], knee: [0.8, 0, 0.8], toes: 0 }, rightFoot: { at: [-0.045, 0.16, 0.2], turn: [34, 8], knee: [-0.8, 0, 0.8], toes: 0 },
-  leftHand: hand([0.035, ON_ROPE.hands, 0.23], [-0.4, 0.3, 0.8], [-0.9, 0, -0.2], [0.8, -0.8, 0.2], 60), rightHand: hand([-0.035, 1.52, 0.23], [0.4, 0.3, 0.8], [0.9, 0, -0.2], [-0.8, -0.8, 0.2], 60),
-};
+const SLIDES = { ...ROPE_FEET, place: ON_ROPE_AT.place, moves: ON_ROPE_AT.moves, leftHand: onRope(1, ON_ROPE_AT.hands[0]), rightHand: onRope(-1, ON_ROPE_AT.hands[1]) };
 const shifted = (thing, by) => ({ ...thing, at: add(thing.at, by) });
 {
   // From the floor behind the door: the legs go out over the edge, both hands take the rope at 1.1 seconds, and the body swings out to it.
@@ -149,7 +145,7 @@ const shifted = (thing, by) => ({ ...thing, at: add(thing.at, by) });
   const travel = [0, out - ON_ROPE.ahead, TOP - 0.1 - ON_ROPE.hands];
   const by = [0, travel[2], travel[1]];
   const hangs = (m, y, z) => ({ at: [m * 0.12, y, z], turn: [34, m * 4], knee: [m * 0.15, 0.3, 1], toes: 0 });
-  const takes = (m, y) => hand([m * 0.035, y, out + 0.03], [-m * 0.4, 0.3, 0.8], [-m * 0.9, 0, -0.2], [m * 0.8, -0.8, 0.2], 60);
+  const takes = (m, y) => onRope(m, y + 0.03, out);
   const poseAt = acting({
     place: [[0, [0, SITS, 0]], [0.6, [0, SITS + 0.02, 0.24]], [1.1, [0, SITS + 0.04, 0.4]], [1.6, [0, 0.3, 0.56]], [2, add(SLIDES.place, by)], [seconds, add(SLIDES.place, by)]],
     moves: [[0, [14, 12, -8, 0, 0]], [0.6, [24, 14, 6, 0, 0]], [1.1, [34, 14, 2, 0, 0]], [1.6, [20, 8, 16, 6, 0]], [2, SLIDES.moves], [seconds, SLIDES.moves]],
@@ -176,11 +172,11 @@ const shifted = (thing, by) => ({ ...thing, at: add(thing.at, by) });
     const lands = (list, m) => [[0, m > 0 ? SLIDES.leftFoot : SLIDES.rightFoot], [0.2, list[0][1]], ...list.slice(1).map(([time, it]) => [Math.max(time, 0.22), it])];
     const kneels = { ...CROUCHED.rightFoot, at: at(1, CROUCHED.rightFoot.at) };
     const poseAt = acting({
-      place: [[0, SLIDES.place], [0.2, [0, 0.74, 0]], [0.42, [0, 0.5, 0.02]], [0.7, at(0.12, [0, 0.6, 0])], [1.5, at(0.9, [0, 0.58, 0])], [seconds, at(1, [0, HIPS_LOW, CROUCHED.place[2]])]],
-      moves: [[0, SLIDES.moves], [0.2, [14, 6, 10, 0, 0]], [0.42, [30, 12, -10, 0, 0]], [0.7, [22, 10, -12, x * 30, 0]], [1.5, [20, 10, -14, x * 20, 0]], [seconds, [8, 8, -16, 0, 0]]],
+      place: [[0, SLIDES.place], [0.2, [0, 0.76, -0.1]], [0.42, [0, 0.58, -0.16]], [0.7, at(0.12, [0, 0.6, 0])], [1.5, at(0.9, [0, 0.58, 0])], [seconds, at(1, [0, HIPS_LOW, CROUCHED.place[2]])]],
+      moves: [[0, SLIDES.moves], [0.2, [4, 2, 14, 0, 0]], [0.42, [10, 6, 4, 0, 0]], [0.7, [22, 10, -12, x * 30, 0]], [1.5, [20, 10, -14, x * 20, 0]], [seconds, [8, 8, -16, 0, 0]]],
       leftFoot: lands(feet.left, 1), rightFoot: [...lands(feet.right, -1), [seconds, kneels]],
-      leftHand: [[0, SLIDES.leftHand], [0.2, hand([0.035, 1.5, 0.23], [-0.4, 0.3, 0.8], [-0.9, 0, -0.2], [0.8, -0.8, 0.2], 60)], [0.5, hand([0.04, 1.14, 0.24], [-0.4, 0.3, 0.8], [-0.9, 0, -0.2], [0.8, -0.8, 0.2], 40)], [0.95, under(READY)], [seconds, under(READY)]],
-      rightHand: [[0, SLIDES.rightHand], [0.2, hand([-0.035, 1.3, 0.23], [0.4, 0.3, 0.8], [0.9, 0, -0.2], [-0.8, -0.8, 0.2], 60)], [0.5, hand([-0.04, 0.98, 0.24], [0.4, 0.3, 0.8], [0.9, 0, -0.2], [-0.8, -0.8, 0.2], 40)], [0.95, gripped(-1, READY)], [seconds, gripped(-1, READY)]],
+      leftHand: [[0, SLIDES.leftHand], [0.2, onRope(1, 1.53)], [0.5, { ...onRope(1, 1.17), fist: 40 }], [0.95, under(READY)], [seconds, under(READY)]],
+      rightHand: [[0, SLIDES.rightHand], [0.2, onRope(-1, 1.33)], [0.5, { ...onRope(-1, 1.01), fist: 40 }], [0.95, gripped(-1, READY)], [seconds, gripped(-1, READY)]],
     });
     make(`rope-land-${name}`, { part: "whole", seconds, next: "crouch-idle", travel, blend: 0.15, gun: [[0, "side"], [0.8, "right"]] }, travelling(seconds, travel, poseAt));
   }

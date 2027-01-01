@@ -1,6 +1,7 @@
 import { BoxGeometry, ConeGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Quaternion, SphereGeometry, Vector3 } from "three";
 import type { Triple } from "../animation";
 import { GARAGE_HEIGHT, GLIDES_FROM, GRIND_RAIL, LOOPS, PANE, PANEL, type Path, PATHS, placeAlong, SWINGS, turnAlong, type Turns } from "../things";
+import { HarnessRope, holdsRope } from "../view";
 import type { Actor } from "./actors";
 import { outlined } from "./outline";
 
@@ -364,8 +365,13 @@ const PROPS: Readonly<Record<string, readonly Box[]>> = {
   "cut-wire": [{ size: [2, 2.5, 0.03], at: [0, 0, 0.6] }],
   ...Object.fromEntries(["squeeze-left", "squeeze-right"].map((name) => [name, [-1, 1].map((m): Box => ({ size: [2.4, 2.5, 0.26], at: [0, 0, m * 0.42] }))])),
   balance: [{ size: [0.26, 0.24, 4.4], at: [0, -0.24, 0] }],
-  abseil: [{ size: [2, 4, THICK], at: [0, -1, 0.75 + THICK / 2] }, { size: [0.03, 4, 0.03], at: [0, 0, 0.3] }],
+  abseil: [{ size: [2, 6, THICK], at: [0, -2, 0.75 + THICK / 2] }],
+  // The roof ends 0.6 m behind whoever begins, 0.75 m before where they hang.
+  "abseil-begin": [{ size: [2, 4, 1.4], at: [0, -4, -0.6 + 0.7] }],
+  "abseil-land": [{ size: [2, 4, THICK], at: [0, 0, 0.75 + THICK / 2] }],
   "slide-rope": [{ size: [0.05, 5, 0.05], at: [0, -1, 0.2] }],
+  "slide-rope-land": [{ size: [0.05, 5, 0.05], at: [0, 0.1, 0.2] }],
+  "slide-rope-begin": [{ size: [2, 4, 1.4], at: [0, -4, 0.6 - 0.7] }, { size: [0.05, 5, 0.05], at: [0, -2, 1.5] }],
   "boost-up": [{ size: [2, 2.9, THICK], at: [0, 0, -0.25 - THICK / 2] }],
   "pull-up-wall": ledgeBelow,
   "pull-up-wall-pulled": ledgeAhead(LEDGE.hangs, LEDGE.face),
@@ -628,6 +634,11 @@ function fall(item: Object3D, [x, y, z]: Triple, seconds: number): void {
   item.position.z += (z - at.z) * share;
 }
 
+/** Where the rope of somebody who abseils is tied, and the edge that it goes over, in metres up and ahead of where the soldier begins. */
+const ROPES: Readonly<Record<string, readonly [tied: readonly [number, number], edge: readonly [number, number], low: number]>> = {
+  "abseil-begin": [[0.05, -0.38], [0.02, -0.63], -4], abseil: [[3.6, 0.9], [3.57, 0.72], -2], "abseil-land": [[3.6, 0.9], [3.57, 0.72], 0],
+};
+
 /** What stands around somebody, and what is in the hands. */
 export class Props {
   readonly root = new Group();
@@ -637,6 +648,7 @@ export class Props {
   private opening: { readonly part: Object3D; readonly axis: "x" | "y" | "z"; readonly turns: Turns }[] = [];
   private hanging: { readonly item: Object3D; readonly hand: "left" | "right" }[] = [];
   private tied: { readonly item: Object3D; readonly end: Vector3 }[] = [];
+  private readonly rope: HarnessRope;
   private moving: { readonly thing: Object3D; readonly path: Path }[] = [];
   private striding: { readonly leg: Object3D; readonly from: number; readonly seconds: number; readonly degrees: number }[] = [];
   private hands: readonly Object3D[] = [];
@@ -653,6 +665,7 @@ export class Props {
   ready: Promise<void> = Promise.resolve();
 
   constructor(private readonly actor: Actor, private readonly surroundings: Surroundings = NOTHING_ELSE) {
+    this.rope = new HarnessRope(actor.root);
     actor.root.traverse((part) => {
       if (part.name === "leftHand" || part.name === "rightHand") this.hands = [...this.hands, part];
     });
@@ -701,6 +714,7 @@ export class Props {
       }
       if (tied) this.tied.push({ item: hinge, end: new Vector3(...tied) });
     }
+    if (animation in ROPES) this.root.add(this.rope.root);
     const things = Object.entries<Path>(animation in PATHS ? PATHS[animation as keyof typeof PATHS] : {}).map(([name, path]) => this.move(name, path, animation));
     this.ready = Promise.all([...things, ...this.surroundings.around(animation).map((model) => this.add(model, animation))]).then(() => undefined);
     this.update(0);
@@ -777,6 +791,15 @@ export class Props {
       item.scale.y = place.length();
       item.quaternion.setFromUnitVectors(Object3D.DEFAULT_UP, place.normalize());
     }
+    this.tie(seconds);
+  }
+
+  private tie(seconds: number): void {
+    const ends = ROPES[this.animation];
+    this.rope.root.visible = ends !== undefined && holdsRope(this.animation, seconds);
+    if (!this.rope.root.visible) return;
+    const [anchor, edge] = [ends[0], ends[1]].map(([up, ahead]) => this.root.localToWorld(new Vector3(0, up, ahead)));
+    this.rope.update({ anchor, edge, low: this.root.localToWorld(place.set(0, ends[2], 0)).y });
   }
 
   /** Where the palm of a hand is, as seen from the root. */

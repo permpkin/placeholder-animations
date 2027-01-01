@@ -21,7 +21,7 @@ for (const [fit, { out, hips: high, pitch, seat, sill, plane, ahead }] of Object
   const kneel = (m) => ({ at: right(out - 0.52, seat + ANKLE + 0.02, ahead + m * 0.13 - 0.06), turn: [62, -TURNS], knee: right(0.6, -1, 0) });
   const onSill = (m, lift = 0) => ({ at: right(plane - 0.05, sill + 0.07 + lift, ahead + m * 0.24), fingers: right(1, -0.1, 0), palm: [0, -1, 0], elbow: right(-0.3, 0.2, m), fist: 25 });
   /** Where the gun is before the torso takes over. */
-  const front = (m) => ({ at: right(out + 0.55, high + 0.42, ahead + m * 0.08 + 0.05), fingers: right(1, 0.1, 0.2), palm: [0, m > 0 ? 1 : 0, m > 0 ? 0 : 1], elbow: right(-0.2, -1, m * 0.6), fist: 50 });
+  const front = (m) => ({ at: right(out + 0.55, high + 0.36, ahead + m * 0.08 + 0.05), fingers: right(1, 0.1, 0.2), palm: [0, m > 0 ? 1 : 0, m > 0 ? 0 : 1], elbow: right(-0.2, -1, m * 0.6), fist: 50 });
   const { in: _l, ...leftLap } = sits.leftHand;
   const { in: _r, ...rightLap } = sits.rightHand;
   const place = (at, y) => above(right(at, y, ahead));

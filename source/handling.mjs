@@ -1,20 +1,20 @@
 // What hands do with a gun besides holding, aiming and reloading it: what goes wrong with it, others to pick up, and larger ones.
-import { AIMED, around, LOWERED, onGun, POUCH, READY, SIDEWAYS, under } from "./basics.mjs";
+import { AIMED, around, LOWERED, onGun, POUCH, READY, SHOULDERED, sighted, SIGHTED, under } from "./basics.mjs";
 import { BENDS, BENT, hand, kneeling, KNEELS, rests, UPRIGHT, upper, whole } from "./moments.mjs";
-import { add, keys, make, track, wave, world } from "./rig.mjs";
+import { add, keys, make, smooth, track, wave, world } from "./rig.mjs";
 import { gunUntil, LOOSE } from "./together.mjs";
 
 const HELD = { ...READY, up: [0, 1, 0] };
-const SHOULDERED = { at: [-0.09, 1.38, 0.2], along: [0.44, 0, 0.9], up: [0, 1, 0], elbow: [-1, -0.5, -0.3] };
 /** Tilted to the left before the chest, so that the eyes can see its side. */
 const OPEN = { at: [-0.12, 1.2, 0.18], along: [0.42, 0.22, 0.87], up: [-0.35, 1, 0], elbow: READY.elbow };
 const shifted = (gun, by) => ({ ...gun, at: add(gun.at, by) });
-/** Both hands on a rifle, with the shoulders turned to it. `moves` are how far it nods, looks and tilts the head on top. */
-function onRifle(name, seconds, guns, left, moves, facts = {}) {
+/** Both hands on a rifle, with the shoulders turned to it. `moves` are how far it nods, looks and tilts the head on top, and `sights` how much of it is as behind the sights. */
+function onRifle(name, seconds, guns, left, moves, facts = {}, sights = () => 0) {
   const [gun, hand_, head] = [track(...guns), track(...left), keys(...moves)];
   make(name, { part: "torso", seconds, blend: 0.15, ...facts }, (time) => {
     const [nod, look, tilt] = head(time);
-    return { ...SIDEWAYS, neck: [nod * 0.4, 10 + look * 0.4, tilt * 0.4], head: [nod * 0.6, 16 + look * 0.6, tilt * 0.6], gun: gun(time), leftHand: hand_(time) };
+    const body = sighted(sights(time));
+    return { ...body, neck: add(body.neck, [nod * 0.4, look * 0.4, tilt * 0.4]), head: add(body.head, [nod * 0.6, look * 0.6, tilt * 0.6]), gun: gun(time), leftHand: hand_(time) };
   });
 }
 const NONE = [0, 0, 0];
@@ -35,7 +35,7 @@ const magazine = under(OPEN, [0, -0.1, 0.15]);
   const click = shifted(SHOULDERED, [0, -0.012, -0.012]);
   const stared = { at: [-0.06, 1.3, 0.24], along: [0.6, 0.35, 0.7], up: [-0.6, 0.8, 0], elbow: READY.elbow };
   const guns = [[0, SHOULDERED], [0.2, SHOULDERED], [0.26, click], [0.36, SHOULDERED], [0.6, SHOULDERED], [0.66, click], [0.76, SHOULDERED], [0.95, SHOULDERED], [1.25, stared], [1.45, shifted(stared, [0, 0.03, 0])], [1.55, shifted(stared, [0, -0.02, 0])], [1.65, shifted(stared, [0, 0.03, 0])], [1.8, stared], [2.2, HELD]];
-  onRifle("dry-fire", 2.2, guns, guns.map(([time, gun]) => [time, under(gun)]), [[0, [2, 6, 9]], [0.8, [2, 6, 9]], [1.2, [14, 8, 0]], [1.75, [14, 8, -6]], [1.95, [-6, -8, 0]], [2.2, NONE]]);
+  onRifle("dry-fire", 2.2, guns, guns.map(([time, gun]) => [time, under(gun)]), [[0, NONE], [0.8, NONE], [1.2, [14, 8, 0]], [1.75, [14, 8, -6]], [1.95, [-6, -8, 0]], [2.2, NONE]], {}, (time) => 1 - smooth(0.95, 1.25)(time));
 }
 {
   // Takes the magazine out, weighs it, looks into it, and knocks it back in.
@@ -144,7 +144,7 @@ const magazine = under(OPEN, [0, -0.1, 0.15]);
   const nods = keys([0, [0]], [0.45, [1]], [0.9, [0.6]], [seconds, [0]]);
   make("work-bolt", { part: "torso", seconds, blend: 0.1, gun: [[0, "right"], [0.02, "left-as-is"], [seconds - 0.05, "right"]] }, (time) => {
     const [t] = nods(time);
-    return { ...SIDEWAYS, neck: [4 + t * 2, 10, 4 - t * 4], head: [6 + t * 3, 16, 9 - t * 7], leftHand: under(gun(time)), ...(time < 0.03 || time > seconds - 0.06 ? { gun: gun(time) } : { rightHand: right(time) }) };
+    return { ...SIGHTED, neck: add(SIGHTED.neck, [t * 2, 0, -t * 4]), head: add(SIGHTED.head, [t * 3, 0, -t * 7]), leftHand: under(gun(time)), ...(time < 0.03 || time > seconds - 0.06 ? { gun: gun(time) } : { rightHand: right(time) }) };
   });
 }
 for (const [name, isOn] of [["fit-silencer", true], ["remove-silencer", false]]) {

@@ -1,4 +1,4 @@
-// Writes animations/: npm run make
+// Writes animations/: npm run make, or npm run make -- <animation>... for only some of them
 // The files in source/ say where hips, feet, hands and gun are at a few moments of each movement. Arms and legs follow from that, on the bones of one soldier.
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
@@ -143,7 +143,13 @@ async function write(name) {
 }
 
 const names = Object.keys(animations);
-if (isMainThread) {
+const wanted = process.argv.slice(2);
+if (isMainThread && wanted.length > 0) {
+  const unknown = wanted.filter((name) => !animations[name]);
+  if (unknown.length > 0) throw new Error(`There is no animation called ${unknown.join(", ")}`);
+  for (const name of wanted) await write(name);
+  await writeFile(new URL("animations.json", OUT), `[\n${names.map((name) => `  "${name}"`).join(",\n")}\n]\n`);
+} else if (isMainThread) {
   await mkdir(OUT, { recursive: true });
   for (const name of await readdir(OUT)) await rm(new URL(name, OUT));
   // Getting limbs out of each other takes long, so several threads share the animations, and leave half of the computer to others.

@@ -10,9 +10,9 @@ export const tremble = (time) => wave(time * 5) * 0.6 + wave(time * 3, 0.3) * 0.
 
 // -- Demands -----------------------------------------------------------------
 
-/** The gun in one hand, straight at somebody ahead. */
-const POINTS = { at: [-0.2, 1.36, 0.3], along: [0.12, 0, 1], up: [0, 1, 0], elbow: [-1, -0.6, -0.2] };
-const BACK = { ...POINTS, at: [-0.2, 1.34, 0.22], along: [0.12, 0.05, 1] };
+/** The gun in one hand, straight at somebody ahead, with its stock in front of the shoulder. */
+export const POINTS = { at: [-0.17, 1.315, 0.33], along: [0.12, 0, 1], up: [0, 1, 0], elbow: [-1, -0.6, -0.2] };
+const BACK = { ...POINTS, at: [-0.17, 1.3, 0.3], along: [0.12, 0.05, 1] };
 export function demand(name, seconds, hand, gun, body) {
   const [left, right, moves] = [track(...hand), track(...gun), keys(...body)];
   make(name, { part: "torso", seconds, blend: 0.2 }, (time) => {
@@ -24,7 +24,7 @@ export function demand(name, seconds, hand, gun, body) {
   // The open hand shows twice where hands belong: from the belly to above the head. The gun jerks up with it.
   const low = { at: [0.3, 1.16, 0.3], fingers: [0.1, 0.1, 1], palm: [0, 1, -0.1], elbow: [0.8, -1, -0.2], fist: "open" };
   const high = { at: [0.36, 1.74, 0.16], fingers: [0.05, 0.9, 0.35], palm: [0, 0.35, -0.9], elbow: [1, -0.5, 0.2], fist: "flat" };
-  const jerk = { ...POINTS, at: [-0.2, 1.4, 0.32], along: [0.12, 0.1, 1] };
+  const jerk = { ...POINTS, at: [-0.17, 1.345, 0.35], along: [0.12, 0.1, 1] };
   const [still, up, down] = [[4, -14, 0, 0], [0, -8, -6, 3], [7, -16, 5, -2]];
   demand("demand-hands-up", 2.4, [[0, low], [0.3, low], [0.55, high], [0.75, high], [0.98, low], [1.2, high], [1.95, high], [2.4, low]],
     [[0, BACK], [0.25, POINTS], [0.4, POINTS], [0.55, jerk], [0.75, POINTS], [1.05, POINTS], [1.2, jerk], [1.5, POINTS], [2.4, BACK]],
@@ -43,10 +43,10 @@ export function demand(name, seconds, hand, gun, body) {
   // The flat hand stops somebody, the gun comes forward for the threat, and both hands end up on it.
   const drawn = { at: [0.2, 1.34, 0.2], fingers: [0, 1, 0.1], palm: [0, 0, 1], elbow: [0.9, -0.8, 0], fist: "open" };
   const out = { ...drawn, at: [0.2, 1.46, 0.4], fingers: [0, 1, -0.15] };
-  const onGun = { at: [0.02, 1.33, 0.46], fingers: [-0.6, 0.2, 0.75], palm: [-0.2, 1, 0], elbow: [0.6, -1, -0.1], fist: 40 };
-  const threat = { ...POINTS, at: [-0.14, 1.38, 0.33], along: [0.26, 0, 1] };
+  const onGun = { at: [0.05, 1.28, 0.44], fingers: [-0.6, 0.2, 0.75], palm: [-0.2, 1, 0], elbow: [0.6, -1, -0.1], fist: 40 };
+  const threat = { ...POINTS, at: [-0.1, 1.325, 0.34], along: [0.26, 0, 1] };
   demand("demand-stop", 2.6, [[0, drawn], [0.2, drawn], [0.36, out], [0.5, { ...out, at: [0.2, 1.45, 0.37] }], [0.62, out], [1.15, out], [1.45, onGun], [2.6, onGun]],
-    [[0, BACK], [0.36, BACK], [1.15, BACK], [1.45, threat], [1.62, { ...threat, at: [-0.14, 1.37, 0.27] }], [2.6, threat]],
+    [[0, BACK], [0.36, BACK], [1.15, BACK], [1.45, threat], [1.62, { ...threat, at: [-0.1, 1.32, 0.31] }], [2.6, threat]],
     [[0, [1, -8, 0, 0]], [0.2, [-3, -4, -4, 0]], [0.36, [8, -18, 4, 0]], [0.7, [6, -16, 0, 0]], [1.15, [5, -14, 0, 0]], [1.45, [9, -20, 5, 6]], [1.95, [8, -19, 4, 7]], [2.6, [7, -18, 4, 6]]]);
 }
 
@@ -56,18 +56,18 @@ export function demand(name, seconds, hand, gun, body) {
   // The barrel points up from the chest by as much as the back leans, so that it stays on the other one.
   /** The other hand on a gun, below its barrel. */
   const under = ({ at, along }) => ({ at: add(at, [0.16, along[1] * 0.2 - 0.05, 0.13]), fingers: [-0.6, 0.2 + along[1] * 0.6, 0.75], palm: [-0.2, 1, 0], elbow: [0.6, -1, -0.1], fist: 40 });
-  const level = { ...POINTS, at: [-0.14, 1.37, 0.27], along: [0.24, 0.16, 1] };
+  const level = { ...POINTS, at: [-0.11, 1.33, 0.31], along: [0.24, 0.16, 1] };
   const both = (guns) => [guns.map(([time, gun]) => [time, under(gun)]), guns];
   {
     // Thrusts the barrel at the other one twice, the second time further, with all its weight behind it.
-    const [drawn, jab, far] = [{ ...level, at: [-0.17, 1.33, 0.14], along: [0.4, 0, 1] }, { ...level, at: [-0.12, 1.39, 0.36], along: [0.18, 0.4, 1] }, { ...level, at: [-0.1, 1.43, 0.4], along: [0.12, 0.62, 1] }];
+    const [drawn, jab, far] = [{ ...level, at: [-0.1, 1.3, 0.26], along: [0.4, 0, 1] }, { ...level, at: [-0.12, 1.39, 0.36], along: [0.18, 0.4, 1] }, { ...level, at: [-0.1, 1.43, 0.4], along: [0.12, 0.62, 1] }];
     const [still, coil, lunge, deep] = [[5, -14, 0, 0], [-1, -26, -2, 0], [11, -10, 5, 3], [16, -6, 7, 6]];
     demand("threaten-jab", 2.2, ...both([[0, level], [0.28, drawn], [0.42, jab], [0.62, { ...jab, at: [-0.13, 1.37, 0.33] }], [0.86, drawn], [1, far], [1.5, { ...far, at: [-0.1, 1.39, 0.41] }], [2.2, level]]),
       [[0, still], [0.28, coil], [0.42, lunge], [0.62, lunge], [0.86, coil], [1, deep], [1.5, deep], [2.2, still]]);
   }
   {
     // Flicks the barrel up three times to say where the hands belong, and then goes down behind the sights.
-    const [low, high] = [{ ...level, at: [-0.15, 1.32, 0.28], along: [0.28, -0.1, 1] }, { ...level, at: [-0.15, 1.4, 0.27], along: [0.22, 0.42, 1] }];
+    const [low, high] = [{ ...level, at: [-0.11, 1.3, 0.3], along: [0.28, -0.1, 1] }, { ...level, at: [-0.15, 1.4, 0.27], along: [0.22, 0.42, 1] }];
     const sights = { ...level, at: [-0.11, 1.43, 0.3], along: [0.3, 0.4, 1] };
     const [still, down, up, aims] = [[5, -14, 0, 0], [8, -16, 5, 0], [1, -12, -8, 0], [11, -18, 3, 9]];
     demand("threaten-flick", 2.4, ...both([[0, level], [0.2, low], [0.36, high], [0.54, low], [0.7, high], [0.88, low], [1.04, high], [1.4, sights], [2, sights], [2.4, level]]),

@@ -1,5 +1,5 @@
 // What comes of getting into somebody else's car: the owner yells, bangs on it and fetches help, and whoever comes orders the thief out, drags them out, or pulls out the body.
-import { ARM, attending, demand, SHOULDER, underway } from "./arrests.mjs";
+import { ARM, attending, demand, POINTS, SHOULDER, underway } from "./arrests.mjs";
 import { around, NO_GUN, STAND, walks } from "./cuffs.mjs";
 import { held } from "./melee.mjs";
 import { above, add, animations, keys, make, mirrored, pointOn, rotated, smooth, step, track, travelling, wave, world } from "./rig.mjs";
@@ -67,8 +67,8 @@ const torso = (moves) => {
   const near = { at: [0.24, 1.3, 0.2], fingers: [-0.5, 0.7, 0.3], palm: [-0.4, 0.2, -0.9], elbow: [1, -0.7, 0], fist: "open" };
   const out = { at: [0.34, 1.36, 0.42], fingers: [0, 0.3, 1], palm: [-0.2, 0.9, 0], elbow: [0.9, -1, 0], fist: "open" };
   const down = { at: [0.34, 1.08, 0.36], fingers: [0.05, -0.8, 0.6], palm: [-0.3, -0.5, -0.7], elbow: [0.9, -0.5, -0.4], fist: "point" };
-  const gun = { at: [-0.2, 1.36, 0.3], along: [0.12, 0, 1], up: [0, 1, 0], elbow: [-1, -0.6, -0.2] };
-  const jerk = { ...gun, at: [-0.2, 1.4, 0.35], along: [0.12, 0.06, 1] };
+  const gun = POINTS;
+  const jerk = { ...gun, at: [-0.17, 1.345, 0.36], along: [0.12, 0.06, 1] };
   demand("order-out", 2.8, [[0, near], [0.3, out], [0.55, near], [0.8, out], [1.05, near], [1.4, down], [1.6, { ...down, at: [0.34, 1.16, 0.36] }], [1.8, down], [2.3, down], [2.8, near]],
     [[0, gun], [0.3, jerk], [0.55, gun], [0.8, jerk], [1.05, gun], [1.8, jerk], [2.8, gun]], [[0, [4, -12, 0, 0]], [0.3, [8, -14, 4, 0]], [0.55, [3, -10, 0, 0]], [0.8, [9, -14, 5, 3]], [1.4, [10, -12, 8, 0]], [2.3, [8, -12, 2, 4]], [2.8, [4, -12, 0, 0]]]);
 }

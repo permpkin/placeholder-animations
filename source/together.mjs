@@ -1,7 +1,7 @@
 // For what two or more soldiers do together: poses in one shared place, and those of somebody who can't move.
 import { Euler, Vector3 } from "three";
 import { placeAlong } from "../src/things.ts";
-import { above, add, animations, handPose, keys, make, mix, mixHands, pointOn, rotated, step, track, world } from "./rig.mjs";
+import { above, add, animations, handPose, keys, make, mix, mixHands, pointOn, rotated, step, track, vec, world } from "./rig.mjs";
 
 /** Moves everything that is in the world. */
 export function moved(pose, by) {
@@ -39,6 +39,15 @@ export const LOOSE = {
 /** A hand on its way from one place to another. Both are in the world. */
 export const handOver = (from, to, t) => ({ ...from, at: mix(from.at, to.at, t), fingers: mix(from.fingers, to.fingers, t), palm: mix(from.palm, to.palm, t), elbow: mix(from.elbow, to.elbow, t) });
 export const inWorld = (pose, hand) => world({ ...hand, at: pointOn(pose, "chest", hand.at) });
+/** The wrist of a hand whose fist is around something there. */
+export const fistAround = (m, [x, y, z], fingers, palm, elbow, fist = 68) => {
+  const [f, p] = [fingers, palm].map((v) => vec(v).normalize());
+  return world({ at: vec([x, y, z]).addScaledVector(f, -0.085).addScaledVector(p, -0.04).toArray(), fingers, palm, elbow, fist });
+};
+/** A hand at some height around a thick rope that hangs 0.2 m ahead, and the rest of whoever slides down it. */
+export const onRope = (m, y, z = 0.2) => fistAround(m, [0, y, z], [-m * 0.35, 0.25, 0.9], [-m * 0.95, 0, -0.3], [m * 0.8, -0.8, 0.1], 62);
+export const ROPE_FEET = { leftFoot: { at: [0.055, 0.2, 0.13], turn: [30, -6], knee: [0.8, 0, 0.8], toes: 0 }, rightFoot: { at: [-0.055, 0.16, 0.13], turn: [34, 6], knee: [-0.8, 0, 0.8], toes: 0 } };
+export const ON_ROPE_AT = { place: [0, 0.88, -0.06], moves: [2, -2, 20, 12, 0], hands: [1.8, 1.56] };
 /** A hand that goes from place to place and rests at each. Each is `[time, hand]`, and those that aren't in the world go along with the chest. */
 export function handAt(pose, time, ...all) {
   const there = (hand) => (hand.in === "world" ? hand : inWorld(pose, hand));
