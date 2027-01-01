@@ -53,7 +53,7 @@ Numbers that help:
 - A weapon is found by the name of the animation: `NEEDS` in `previewer/weapons.ts`.
 - If the grey model for it is missing, use the skill `new-model`.
 
-Buttons on the page appear by themselves.
+Buttons on the page appear by themselves. `src/preview/groups.ts` puts them under headings by words in the name, and the first rule that fits counts. What fits none is under "Habits", "Walk and run" or "Friends", so add a word or a heading when that is wrong.
 
 ## 5. Check
 

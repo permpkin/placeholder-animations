@@ -19,8 +19,8 @@ jobs:
             const ALLOWED = [
               /^animations\/[a-z0-9-]+\.json$/,
               /^source\/[a-z0-9-]+\.mjs$/,
-              // Things around an animation, and where vehicles stand.
-              /^src\/preview\/(props|vehicles)\.ts$/,
+              // Where animations are in the menu, things around them, and where vehicles stand.
+              /^src\/preview\/(groups|props|vehicles)\.ts$/,
               /^previewer\/(shapes|surroundings|vehicles|weapons)\.ts$/,
             ];
             /** A new file in source/ has to be imported here, and nothing else may change in it. */

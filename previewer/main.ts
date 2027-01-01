@@ -1,15 +1,18 @@
 import { AmbientLight, Color, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { advance, begin, offered, Panel, Props, titled } from "../src/preview";
+import type { AnimationPart } from "../src";
+import { advance, begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
 import { Collection } from "./collection";
 import { Mannequin } from "./mannequin";
+import { type Chosen, Playing } from "./playing";
 import { heightOf, surroundingsOf } from "./surroundings";
 import { weaponFor, type WeaponName, WEAPONS } from "./weapons";
 
 const COLORS = { lead: 0xb4b4ba, others: [0x86a3bf, 0x9db58a], ground: 0x4b5158, sky: 0x2a2f36 };
 /** Longest step in seconds, so that nothing jumps after the page was hidden. */
 const LONGEST_STEP = 0.1;
+const IDLE = "idle";
 
 const canvas = document.querySelector("canvas")!;
 const help = document.querySelector<HTMLElement>(".help")!;
@@ -32,7 +35,7 @@ const camera = new PerspectiveCamera(40, 1, 0.05, 200);
 camera.position.set(3, 2.2, 4.5);
 camera.layers.enable(SKELETON);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(-0.5, 0.95, 0);
+controls.target.set(0, 0.95, 0);
 controls.enableDamping = true;
 
 const collection = await Collection.load();
@@ -45,8 +48,9 @@ scene.add(lead.root, props.root, ...others.map(({ root }) => root));
 let since = 0;
 /** A weapon that was chosen, none, or the one that the animation is about. */
 let choice: WeaponName | "none" | "fitting" = "fitting";
-let moves = "idle";
+let moves = IDLE;
 let gestures = "";
+let hit = "";
 function arm(): void {
   const fits = weaponFor(gestures) ?? weaponFor(moves);
   const name = choice === "fitting" ? fits : choice === "none" ? null : choice;
@@ -73,18 +77,48 @@ function choose(weapon: typeof choice): void {
   // What the legs do may need another use of the arms with it.
   move(moves);
 }
-const panel = new Panel();
-panel.group("Weapon", true, [["The one that fits", () => choose("fitting")], ["No weapon", () => choose("none")], ...(Object.keys(WEAPONS) as WeaponName[]).map((name) => [titled(name), () => choose(name)] as const)]);
-panel.group("Skeleton", true, [["Show", () => camera.layers.enable(SKELETON)], ["Hide", () => camera.layers.disable(SKELETON)]]);
-const all = offered(collection);
-const choices = (names: readonly string[], run: (name: string) => void) => names.map((name) => [titled(name), () => run(name)] as const);
-panel.group("Legs, with any of the torso", true, choices(all("legs"), move));
-panel.group("Whole body", true, choices(all("whole"), move));
-panel.group("Torso", false, [["Nothing", () => { gestures = ""; arm(); lead.relax(); props.hold(""); }], ...choices(all("torso"), gesture)]);
-panel.group("Hits", false, choices(all("hit"), (name) => lead.play(name)));
-document.body.append(panel.build([], []));
+const isShown = { skeleton: true };
+function drop(): void {
+  gestures = "";
+  arm();
+  lead.relax();
+  props.hold("");
+}
+function strike(name: string): void {
+  hit = name;
+  lead.play(name);
+}
+const weapons = (names: readonly WeaponName[]): Choice[] => names.map((name) => [titled(name), () => choose(name), () => choice === name]);
+const WAYS: Readonly<Record<AnimationPart, { readonly run: (name: string) => void; readonly chosen: () => string }>> = {
+  legs: { run: move, chosen: () => moves }, whole: { run: move, chosen: () => moves }, torso: { run: gesture, chosen: () => gestures }, hit: { run: strike, chosen: () => hit },
+};
+const { actions, reactions } = grouped(collection, (name, part) => [titled(name), () => WAYS[part].run(name), () => WAYS[part].chosen() === name]);
+const menu = new Panel("Filter", "/");
+menu.add({
+  title: "Attachments",
+  choices: [["The one that fits", () => choose("fitting"), () => choice === "fitting"], ["No weapon", () => choose("none"), () => choice === "none"]],
+  branches: [{ title: "Guns", choices: weapons(["pistol", "rifle", "machine-gun"]) }, { title: "Blades and clubs", choices: weapons(["knife", "hatchet", "bat"]) }],
+}, ...actions, { title: "View", choices: [["Skeleton", () => { isShown.skeleton = !isShown.skeleton; camera.layers[isShown.skeleton ? "enable" : "disable"](SKELETON); }, () => isShown.skeleton]] });
+const happens = new Panel("Filter reactions");
+happens.add(...reactions);
+const heading = document.createElement("h2");
+heading.textContent = "Reactions";
+const right = happens.build([heading], []);
+right.classList.add("right");
+const playing = new Playing();
+document.body.append(menu.build([], []), right, playing.root);
+/** Shows what was chosen in the menus and above the view. */
+function tell(): void {
+  const { body, torso, hit: struck } = lead.playing;
+  // After sitting down comes sitting, but whoever only stands again can still do the last thing once more.
+  const does = body === IDLE ? moves : body;
+  const chosen: Chosen[] = [{ part: "Body", animation: does, isSeen: body === does, again: () => move(does), clear: does === IDLE ? undefined : () => move(IDLE) }];
+  if (gestures) chosen.push({ part: "Torso", animation: gestures, isSeen: torso === gestures, again: () => gesture(gestures), clear: drop });
+  if (hit) chosen.push({ part: "Hit", animation: hit, isSeen: struck === hit, again: () => strike(hit), clear: () => { hit = ""; lead.recover(); } });
+  if (playing.show(chosen)) for (const panel of [menu, happens]) panel.refresh();
+}
 help.textContent = "Drag to look around, right-drag to shift, scroll to zoom.";
-move("idle");
+move(IDLE);
 
 const timer = new Timer();
 timer.connect(document);
@@ -100,6 +134,7 @@ renderer.setAnimationLoop((time) => {
   since += seconds;
   for (const actor of [lead, ...others]) if (actor.root.visible) advance(actor, seconds);
   props.update(since);
+  tell();
   controls.update();
   renderer.render(scene, camera);
 });

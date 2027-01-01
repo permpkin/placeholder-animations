@@ -20,9 +20,9 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5180. Type into the filter to find something. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. At the top of the list you can choose another one or none for all of them.
+Then open http://localhost:5180. The menu on the left has everything that people do, by the part of the body that moves, and the one on the right what happens to them, such as hits. Type into a filter to find something: it also looks at the headings. Above the view is what you chose. Press a name there to play it again, or its cross to end only that. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. "Attachments" in the menu has others for all of them, or none.
 
-The body is made of plain blocks, with the joints of the skeleton drawn over them. "Skeleton" in the list hides those.
+The body is made of plain blocks, with the joints of the skeleton drawn over them. "View" in the menu hides those.
 
 ## What is where
 
@@ -35,7 +35,7 @@ The body is made of plain blocks, with the joints of the skeleton drawn over the
 | `scripts/stills.mjs` | Draws moments of animations into a picture, without a browser |
 | `src/` | The format and its parser, the skeleton, the rest pose, and where things such as doors and horses are during an animation |
 | `src/view/` | `Clip` and `Hands`, which read an animation and bend fingers with Three.js |
-| `src/preview/` | What a previewer needs: the list of buttons, partners, and the boxes around an animation |
+| `src/preview/` | What a previewer needs: the menu and its headings, partners, and the boxes around an animation |
 | `previewer/` | The page, the body that it shows, and the grey vehicles and weapons |
 | `.claude/skills/` | Instructions for Claude Code to make more of it |
 
@@ -100,6 +100,7 @@ Pull requests with new or better animations and grey models are welcome. Checks 
 
 - `source/` and `animations/`, and a line in `scripts/make.mjs` that imports a new file
 - `src/preview/props.ts` and `src/preview/vehicles.ts`: what stands around an animation
+- `src/preview/groups.ts`: under which heading of the menu it is
 - `previewer/shapes.ts`, `surroundings.ts`, `vehicles.ts` and `weapons.ts`: the grey models
 
 For anything else, please open an issue. What is merged into `main` is on the web page a few minutes later.

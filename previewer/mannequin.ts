@@ -68,6 +68,19 @@ export class Mannequin implements Actor {
     return !this.body.clip.animation.repeats;
   }
 
+  /** What can be seen of each part. The torso has nothing of its own while the whole body moves. */
+  get playing(): { readonly body: string; readonly torso: string | null; readonly hit: string | null } {
+    const { body, torso, hit } = this;
+    return { body: body.clip.name, torso: body.clip.animation.part === "whole" ? null : (torso?.clip.name ?? null), hit: hit?.clip.name ?? null };
+  }
+
+  /** Ends a hit before it is over. */
+  recover(): void {
+    if (!this.hit) return;
+    this.remember(this.hit.clip.animation.blend);
+    this.hit = null;
+  }
+
   play(name: string): void {
     const playing = this.start(name);
     const { part, repeats, torso } = playing.clip.animation;

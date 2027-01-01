@@ -1,7 +1,22 @@
-/** Buttons under a heading, which the filter hides together once none is left. */
+/** A button, and whether it is the one in use, if it can be. */
+export type Choice = readonly [label: string, run: () => void, isOn?: () => boolean];
+/** A heading that opens, with buttons and more headings in it. */
+export interface Branch {
+  readonly title: string;
+  readonly choices?: readonly Choice[];
+  readonly branches?: readonly Branch[];
+}
+interface Button {
+  readonly root: HTMLButtonElement;
+  /** What the filter looks at: the headings that it is under, too. */
+  readonly words: string;
+  readonly isOn?: () => boolean;
+}
 interface Section {
-  readonly root: HTMLElement;
-  readonly buttons: readonly HTMLButtonElement[];
+  readonly root: HTMLDetailsElement;
+  readonly buttons: readonly Button[];
+  /** Those with the same one close each other. */
+  readonly siblings: string;
 }
 
 /** The name of an animation as a button says it. */
@@ -10,67 +25,103 @@ export const titled = (animation: string): string => {
   return words[0].toUpperCase() + words.slice(1);
 };
 
-/** A list of buttons in groups, with a field that leaves only those with every word in it. */
-export class Panel {
-  private readonly sections: Section[] = [];
+let panels = 0;
 
-  /** `stays` marks the button as the one in use until another of its group is pressed. */
-  group(title: string, stays: boolean, choices: readonly (readonly [label: string, run: () => void])[]): void {
-    const heading = document.createElement("h2");
-    heading.textContent = title;
-    const buttons = choices.map(([label, run]) => {
-      const button = document.createElement("button");
-      button.textContent = label;
-      button.addEventListener("click", () => {
-        run();
-        if (stays) for (const other of buttons) other.ariaPressed = String(other === button);
-      });
-      return button;
-    });
-    const root = document.createElement("section");
-    root.append(heading, ...buttons);
-    this.sections.push({ root, buttons });
+/** A menu of headings that open, with a field that leaves only the buttons with every word in them. */
+export class Panel {
+  private readonly id = `panel-${panels++}`;
+  private readonly sections: Section[] = [];
+  private readonly top: Section[] = [];
+  private readonly buttons: Button[] = [];
+  private groups = 0;
+  /** Which headings were open before something was typed. */
+  private opened: ReadonlySet<Section> | null = null;
+
+  /** `key` goes to the field from anywhere on the page. */
+  constructor(private readonly label = "Filter", private readonly key: string | null = null) {}
+
+  add(...branches: readonly Branch[]): void {
+    for (const branch of branches) this.top.push(this.section(branch, this.id, ""));
+    this.refresh();
   }
 
-  /** Everything in one element, once all groups are there. `first` goes above the field, and `second` below it. */
+  /** Marks the buttons that are in use. For whenever that changes without a click here. */
+  refresh(): void {
+    for (const { root, isOn } of this.buttons) if (isOn) root.ariaPressed = String(isOn());
+  }
+
+  /** Everything in one element, once all branches are there. `first` goes above the field, and `second` below it. */
   build(first: readonly HTMLElement[], second: readonly HTMLElement[]): HTMLElement {
     const root = document.createElement("div");
     root.className = "panel";
-    root.append(...first, ...this.filter(), ...second, ...this.sections.map((section) => section.root));
+    root.append(...first, ...this.filter(), ...second, ...this.top.map((section) => section.root));
     return root;
+  }
+
+  private section({ title, choices = [], branches = [] }: Branch, siblings: string, above: string): Section {
+    const words = `${above} ${title}`.toLowerCase();
+    const own = choices.map(([label, run, isOn]): Button => {
+      const root = document.createElement("button");
+      root.textContent = label;
+      root.addEventListener("click", () => {
+        run();
+        this.refresh();
+      });
+      return { root, words: `${words} ${label.toLowerCase()}`, isOn };
+    });
+    this.buttons.push(...own);
+    const root = document.createElement("details");
+    root.name = siblings;
+    // Headings of its own come first, because there are fewer of them.
+    const among = `${this.id}-${this.groups++}`;
+    const inside = branches.map((branch) => this.section(branch, among, words));
+    const buttons = [...inside.flatMap((section) => section.buttons), ...own];
+    const heading = document.createElement("summary");
+    const count = document.createElement("span");
+    count.textContent = String(buttons.length);
+    heading.append(title, count);
+    root.append(heading, ...inside.map((section) => section.root), ...own.map((button) => button.root));
+    const section = { root, buttons, siblings };
+    this.sections.push(section);
+    return section;
   }
 
   /** Enter presses the first button that is left. */
   private filter(): readonly HTMLElement[] {
-    const { sections } = this;
+    const { label, key } = this;
     const field = document.createElement("input");
     field.type = "search";
-    field.placeholder = "Filter ( / )";
-    field.setAttribute("aria-label", "Filter");
+    field.placeholder = key ? `${label} ( ${key} )` : label;
+    field.setAttribute("aria-label", label);
     const nothing = document.createElement("p");
     nothing.textContent = "Nothing has that name.";
     nothing.hidden = true;
     const filter = (): void => {
-      const words = field.value.toLowerCase().split(/[\s-]+/);
-      for (const { root, buttons } of sections) {
-        for (const button of buttons) {
-          const name = button.textContent.toLowerCase();
-          button.hidden = !words.every((word) => name.includes(word));
-        }
-        root.hidden = buttons.every(({ hidden }) => hidden);
+      const words = field.value.toLowerCase().split(/[\s-]+/).filter(Boolean);
+      const isFiltering = words.length > 0;
+      if (isFiltering) this.opened ??= new Set(this.sections.filter(({ root }) => root.open));
+      for (const button of this.buttons) button.root.hidden = !words.every((word) => button.words.includes(word));
+      for (const section of this.sections) {
+        const { root, buttons, siblings } = section;
+        root.hidden = buttons.every((button) => button.root.hidden);
+        // All that is left can be seen at once.
+        root.name = isFiltering ? "" : siblings;
+        if (isFiltering) root.open = true;
+        else if (this.opened) root.open = this.opened.has(section);
       }
-      nothing.hidden = sections.some(({ root }) => !root.hidden);
+      if (!isFiltering) this.opened = null;
+      nothing.hidden = this.buttons.some(({ root }) => !root.hidden);
     };
     field.addEventListener("input", filter);
     field.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sections.flatMap(({ buttons }) => buttons).find(({ hidden }) => !hidden)?.click();
+      if (e.key === "Enter") this.top.flatMap(({ buttons }) => buttons).find(({ root }) => !root.hidden)?.root.click();
       if (e.key !== "Escape") return;
       field.value = "";
       filter();
       field.blur();
     });
-    addEventListener("keydown", (e) => {
-      if (e.key !== "/" || e.target === field) return;
+    if (key) addEventListener("keydown", (e) => {
+      if (e.key !== key || e.target instanceof HTMLInputElement) return;
       e.preventDefault();
       field.select();
     });
