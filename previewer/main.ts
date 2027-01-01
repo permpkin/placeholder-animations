@@ -1,7 +1,7 @@
 import { AmbientLight, Color, type Object3D, Raycaster, Vector2, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ARM_INJURIES, type AnimationPart, type ArmInjury, type Bone, BONES, hurtName, LEG_INJURIES, type LegInjury, type Triple } from "../src";
-import { begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
+import { begin, type Branch, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
 import type { Clip } from "../src/view";
 import { answerAssistants } from "./assistant";
@@ -193,12 +193,6 @@ const { actions, hits } = grouped(collection, (name, part) => {
   };
   return [titled(name), () => void queued(toggle), () => isActive(name, line)];
 });
-const menu = new Panel("Filter", "/");
-menu.add({
-  title: "Attachments",
-  choices: [["The one that fits", () => choose("fitting"), () => choice === "fitting"], ["No weapon", () => choose("none"), () => choice === "none"]],
-  branches: [{ title: "Guns", choices: weapons(["pistol", "rifle", "machine-gun"]) }, { title: "Blades and clubs", choices: weapons(["knife", "hatchet", "bat"]) }],
-}, ...actions);
 /** What the physics do: how, metres a second to the left, up and ahead, and the bone that they go to, or all of the body. */
 const VARIANTS: Readonly<Record<string, Readonly<Record<string, readonly [kind: Kind, push: Triple, bone: Bone | null, animation?: string]>>>> = {
   Ragdoll: {
@@ -208,18 +202,36 @@ const VARIANTS: Readonly<Record<string, Readonly<Record<string, readonly [kind: 
   "Fall and get up": {
     "Knocked backwards": ["fall", [0, 0, -3], "chest"], "Knocked forwards": ["fall", [0, 0, 3], "chest"], "Knocked to the left": ["fall", [3, 0, 0], "chest"], "Knocked to the right": ["fall", [-3, 0, 0], "chest"], "Thrown by a blast": ["fall", [1, 2.5, -4], null],
   },
-  "Hit by a car": Object.fromEntries((["front", "behind", "left", "right"] as const).map((side) => [`Hit by a car, ${side}`, ["toss", [0, 0, 0], null, `car-hit-${side}`]])),
+  "Hit by a vehicle": Object.fromEntries((["front", "behind", "left", "right"] as const).map((side) => [`Hit by a car, ${side}`, ["toss", [0, 0, 0], null, `car-hit-${side}`]])),
   Flinch: {
     "Flinch, chest": ["flinch", [0, 0, -3], "chest"], "Flinch, back": ["flinch", [0, 0, 3], "chest"], "Flinch, head": ["flinch", [0, 0, -3], "head"], "Flinch, left arm": ["flinch", [0, 0, -4], "leftUpperArm"], "Flinch, right arm": ["flinch", [0, 0, -4], "rightUpperArm"],
   },
 };
 const KINDS = Object.assign({}, ...Object.values(VARIANTS)) as (typeof VARIANTS)[string];
+const physical = (title: string): Branch => ({
+  title,
+  choices: Object.keys(VARIANTS[title]).map((name): Choice => [name, () => void queued(async () => (variant === name ? does.clear("Physics") : happen(name))), () => variant === name]),
+});
+/** Puts what the physics do to somebody who isn't limp after it beside the animations of the same. */
+function withPhysics(reactions: readonly Branch[]): Branch[] {
+  const others = Object.keys(VARIANTS).filter((title) => title !== "Ragdoll").map(physical);
+  const joined = reactions.map((branch) => ({ ...branch, choices: [...(branch.choices ?? []), ...others.filter(({ title }) => title === branch.title).flatMap(({ choices = [] }) => choices)] }));
+  return [...joined, ...others.filter(({ title }) => !reactions.some((branch) => branch.title === title))];
+}
+const menu = new Panel("Filter", "/");
+menu.add({
+  title: "Attachments",
+  choices: [["The one that fits", () => choose("fitting"), () => choice === "fitting"], ["No weapon", () => choose("none"), () => choice === "none"]],
+  branches: [{ title: "Guns", choices: weapons(["pistol", "rifle", "machine-gun"]) }, { title: "Blades and clubs", choices: weapons(["knife", "hatchet", "bat"]) }],
+}, ...actions.map((branch) => (branch.title === "Reactions" ? { ...branch, branches: withPhysics(branch.branches ?? []) } : branch)));
 async function happen(name: string): Promise<void> {
   const [kind, [left, up, ahead], bone, animation] = KINDS[name];
   if (animation) await ready(name, [animation]);
-  // Whoever lies there stands up first, and everybody falls from what they did.
+  const before = physics.kindOf(lead);
   if (animation) move(animation);
-  else if (physics.kindOf(lead) && kind !== "flinch") move(moves);
+  else if (before && (before !== "flinch" || kind !== "flinch")) move(moves);
+  // Whoever fell is at once as the animation begins, so that nobody falls from how they lie there.
+  if (before && before !== "flinch") for (const actor of [lead, ...others]) actor.settle();
   isPlaying = true;
   variant = name;
   const { y } = lead.root.rotation;
@@ -236,7 +248,7 @@ function use(name: Push | null): void {
 }
 const happens = new Panel("Filter these");
 happens.title("Physics");
-happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => void queued(async () => (variant === name ? does.clear("Physics") : happen(name))), () => variant === name]) })));
+happens.add({ ...physical("Ragdoll"), isOpen: true });
 happens.title("Tools");
 happens.add({ title: "Push", isOpen: true, choices: (Object.keys(PUSHES) as Push[]).map((name): Choice => [name, () => use(tool === name ? null : name), () => tool === name]) });
 happens.title("Hits");

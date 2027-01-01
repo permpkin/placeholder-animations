@@ -48,7 +48,7 @@ const ICONS: Readonly<Record<string, IconNode>> = {
   Hits: Zap, Head: Smile, Chest: Shirt, Elsewhere: Zap, Injuries: Bandage, Arm: BicepsFlexed, Leg: Footprints, "Left shoulder": ArrowLeft, "Right shoulder": ArrowRight, "Left leg": Footprints, "Right leg": Footprints, "Shot down": Skull,
   "Near misses": Wind, Front: ArrowDown, Behind: ArrowUp, Left: ArrowLeft, Right: ArrowRight, "Hit by a vehicle": Car, Tasered: CloudLightning, "Blasts, gas and fire": FlameKindling, Startled: CircleAlert, Flinches: HandHelping, Shocks: CircleAlert, Alerted: Siren,
   // Attachments, physics and tools
-  "Blades and clubs": Axe, Ragdoll: Bone, Flinch: HeartPulse, Stagger: Move, "Fall and get up": ArrowDownUp, "Hit by a car": CarFront, Push: Pointer,
+  "Blades and clubs": Axe, Ragdoll: Bone, Flinch: HeartPulse, Stagger: Move, "Fall and get up": ArrowDownUp, Push: Pointer,
 };
 
 /** The picture for some words, or null without one. It is as large as the text around it, and has its colour. */
