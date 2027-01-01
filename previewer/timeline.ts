@@ -65,8 +65,7 @@ export class Timeline {
     });
   }
 
-  /** Says whether there are other animations than the last time. */
-  show(lines: readonly Line[], isPlaying: boolean): boolean {
+  show(lines: readonly Line[], isPlaying: boolean): void {
     if (isPlaying !== this.isPlaying) {
       this.isPlaying = isPlaying;
       this.toggle.title = isPlaying ? "Pause (space)" : "Play (space)";
@@ -74,8 +73,7 @@ export class Timeline {
       this.toggle.replaceChildren(iconOf(isPlaying ? "Pause" : "Play")!);
     }
     const names = lines.map(({ part, animation }) => `${part} ${animation}`).join();
-    const isNew = names !== this.shown;
-    if (isNew) {
+    if (names !== this.shown) {
       this.shown = names;
       this.rows = lines.map((line) => this.row(line));
       this.list.replaceChildren(...this.rows.map(({ root }) => root));
@@ -87,7 +85,6 @@ export class Timeline {
       const text = seconds === null ? `${now.toFixed(2)} s` : `${now.toFixed(2)} / ${seconds.toFixed(2)} s`;
       if (time.textContent !== text) time.textContent = text;
     });
-    return isNew;
   }
 
   private row({ part, animation, seconds, moments, canClear }: Line): Row {

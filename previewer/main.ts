@@ -120,11 +120,26 @@ function strike(name: string): void {
   hit = name;
   lead.play(name);
 }
-const weapons = (names: readonly WeaponName[]): Choice[] => names.map((name) => [titled(name), () => choose(name), () => choice === name]);
-const WAYS: Readonly<Record<AnimationPart, { readonly run: (name: string) => void; readonly chosen: () => string }>> = {
-  legs: { run: move, chosen: () => moves }, whole: { run: move, chosen: () => moves }, torso: { run: gesture, chosen: () => gestures }, hit: { run: strike, chosen: () => hit },
-};
-const { actions, hits } = grouped(collection, (name, part) => [titled(name), () => { WAYS[part].run(name); isPlaying = true; }, () => WAYS[part].chosen() === name]);
+const weapons = (names: readonly WeaponName[]): Choice[] => names.map((name) => [titled(name), () => choose(choice === name ? "fitting" : name), () => choice === name]);
+/** What starts an animation, and the line of the timeline that it gets. */
+const WAYS: Readonly<Record<AnimationPart, readonly [run: (name: string) => void, line: "Body" | "Torso" | "Hit"]>> = { legs: [move, "Body"], whole: [move, "Body"], torso: [gesture, "Torso"], hit: [strike, "Hit"] };
+/** Is an animation going on? One that is over isn't, so that a click plays it again. */
+function isActive(name: string, line: "Body" | "Torso" | "Hit"): boolean {
+  const { body, torso, hit: struck } = lead.playing;
+  if (line === "Body") return body.name === name;
+  if (line === "Hit") return struck?.name === name;
+  // It waits while the whole body does something.
+  return gestures === name && (torso?.name === name || body.clip.animation.part === "whole");
+}
+const { actions, hits } = grouped(collection, (name, part) => {
+  const [run, line] = WAYS[part];
+  const toggle = (): void => {
+    if (isActive(name, line)) return does.clear(line);
+    run(name);
+    isPlaying = true;
+  };
+  return [titled(name), toggle, () => isActive(name, line)];
+});
 const menu = new Panel("Filter", "/");
 menu.add({
   title: "Attachments",
@@ -171,15 +186,15 @@ function use(name: Push | null): void {
 }
 const happens = new Panel("Filter these");
 happens.title("Physics");
-happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => void happen(name), () => variant === name]) })));
+happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => (variant === name ? does.clear("Physics") : void happen(name)), () => variant === name]) })));
 happens.title("Tools");
 happens.add({ title: "Push", isOpen: true, choices: (Object.keys(PUSHES) as Push[]).map((name): Choice => [name, () => use(tool === name ? null : name), () => tool === name]) });
 happens.title("Hits");
 happens.add(...hits);
 happens.title("Injuries");
 happens.add(
-  { title: "Arm", choices: [null, ...ARM_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No arm hurt", () => injure(injury, hurtLeg), () => hurtArm === injury]) },
-  { title: "Leg", choices: [null, ...LEG_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No leg hurt", () => injure(hurtArm, injury), () => hurtLeg === injury]) },
+  { title: "Arm", choices: [null, ...ARM_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No arm hurt", () => injure(hurtArm === injury ? null : injury, hurtLeg), () => hurtArm === injury]) },
+  { title: "Leg", choices: [null, ...LEG_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No leg hurt", () => injure(hurtArm, hurtLeg === injury ? null : injury), () => hurtLeg === injury]) },
 );
 const right = happens.build([], []);
 right.classList.add("right");
@@ -267,6 +282,8 @@ function line(part: string, animation: string, playing: { readonly name: string;
   if (!marks) moments.set(clip.name, (marks = momentsOf(clip)));
   return { part, animation: clip.name, seconds, moments: marks, isSeen, now: !isSeen ? seconds : repeats ? playing.seconds % seconds : Math.min(playing.seconds, seconds), canClear: animation !== IDLE };
 }
+/** What the menus were last marked for. */
+let told = "";
 /** Shows what was chosen in the timeline and in the menus. */
 function tell(): void {
   const { body, torso, hit: struck } = lead.playing;
@@ -275,7 +292,11 @@ function tell(): void {
   if (hit) lines.push(line("Hit", hit, struck));
   if (physics.kindOf(lead)) lines.push({ part: "Physics", animation: variant, seconds: null, moments: [], isSeen: true, now: physics.secondsOf(lead), canClear: true });
   else variant = "";
-  if (timeline.show(lines, isPlaying)) for (const panel of [menu, happens]) panel.refresh();
+  timeline.show(lines, isPlaying);
+  const now = lines.map(({ part, animation, isSeen }) => `${part} ${animation} ${isSeen}`).join();
+  if (now === told) return;
+  told = now;
+  for (const panel of [menu, happens]) panel.refresh();
 }
 document.querySelector(".loading")!.remove();
 move(IDLE);
