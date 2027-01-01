@@ -45,3 +45,5 @@ npm run stills -- /tmp/stills.png --view=left --wide=5 --tall=3.4 <animations>
 Look from two sides at least (`side`, `front`, `left`, `right`, `back`, `above`), and closer with `--size=300`. The stills draw it solid and leave out `CLEAR` parts and lines. Check that hands are on what they hold, that feet stand on floors and pegs, that nobody sits in a wall, and that parts open before somebody goes through. If a hand misses, the model is wrong, not the animation.
 
 To see it with its lines, run `npm run dev`, open http://localhost:5180 and type the name of the animation into the filter.
+
+A pull request may only change the files that "Send yours" in `README.md` lists, and uses the template in `.github/`.

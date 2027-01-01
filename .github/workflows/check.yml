@@ -1,0 +1,33 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Animations match their source
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run make
+      - name: Compare with what was committed
+        run: |
+          git add --intent-to-add animations
+          if ! git diff --exit-code --stat -- animations; then
+            echo "::error::animations/ isn't what source/ makes. Run npm run make, and commit what it writes."
+            exit 1
+          fi

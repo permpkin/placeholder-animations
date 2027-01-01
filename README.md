@@ -8,6 +8,10 @@ If they are useful to you, you can [support the work on Ko-fi](https://ko-fi.com
 
 ## Look at them
 
+On the web: https://permpkin.github.io/placeholder-animations/
+
+Or on your own computer:
+
 ```bash
 npm install
 ```
@@ -88,6 +92,16 @@ It also prints how fast hands, feet and head get, which shows jumps, and the low
 - Hips and head move with everything that the hands do. Nothing is still for long.
 - A foot either stands or steps. Lift it between two places, and never let both slide.
 - Standing hips are at 0.84 m. The shoulder is at (0.17, 1.38, -0.06) and the arm is 0.48 m long to the wrist, so a target farther away is not reached.
+
+## Send yours
+
+Pull requests with new or better animations and grey models are welcome. Checks refuse everything else, and compare `animations/` with what `source/` makes. These files may change:
+
+- `source/` and `animations/`, and a line in `scripts/make.mjs` that imports a new file
+- `src/preview/props.ts` and `src/preview/vehicles.ts`: what stands around an animation
+- `previewer/shapes.ts`, `surroundings.ts`, `vehicles.ts` and `weapons.ts`: the grey models
+
+For anything else, please open an issue. What is merged into `main` is on the web page a few minutes later.
 
 ## With Claude Code
 

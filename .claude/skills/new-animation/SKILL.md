@@ -82,4 +82,6 @@ Fix and look again until it is right. Then see with `git status` that only the a
 
 ## 6. Hand over
 
-Correct the number of animations in `README.md`. Say which names to type into the filter of the page (`npm run dev`, then http://localhost:5180), show the stills, and say that nobody has seen it move yet.
+A pull request may only change the files that "Send yours" in `README.md` lists, and uses the template in `.github/`. Whoever pushes to `main` directly also corrects the number of animations in `README.md`.
+
+Say which names to type into the filter of the page (`npm run dev`, then http://localhost:5180), show the stills, and say that nobody has seen it move yet.

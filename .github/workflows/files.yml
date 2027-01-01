@@ -1,0 +1,38 @@
+name: Files
+
+# Runs from main and never runs anything of the pull request, so a pull request can't change this check.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  files:
+    name: Only animations and grey models
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const ALLOWED = [
+              /^animations\/[a-z0-9-]+\.json$/,
+              /^source\/[a-z0-9-]+\.mjs$/,
+              // Things around an animation, and where vehicles stand.
+              /^src\/preview\/(props|vehicles)\.ts$/,
+              /^previewer\/(shapes|surroundings|vehicles|weapons)\.ts$/,
+            ];
+            /** A new file in source/ has to be imported here, and nothing else may change in it. */
+            const MAKE = "scripts/make.mjs";
+            const IMPORT = /^[+-]import "\.\.\/source\/[a-z0-9-]+\.mjs";$/;
+            /** GitHub lists no more files than this. */
+            const MOST = 3000;
+
+            const pull = context.payload.pull_request;
+            if (pull.changed_files > MOST) return core.setFailed(`More than ${MOST} files can't be checked. Please split this up.`);
+            const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pull.number, per_page: 100 });
+            const onlyImports = ({ status, patch }) => status === "modified" && patch !== undefined && patch.split("\n").filter((line) => /^[+-]/.test(line)).every((line) => IMPORT.test(line));
+            const isAllowed = (file) => file.filename === MAKE ? onlyImports(file) : [file.filename, file.previous_filename ?? file.filename].every((name) => ALLOWED.some((path) => path.test(name)));
+            const others = files.filter((file) => !isAllowed(file)).map(({ filename }) => filename);
+            if (others.length > 0) core.setFailed(`Only animations and the grey models of the previewer can be merged. Please take these out:\n${others.join("\n")}`);
