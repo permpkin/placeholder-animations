@@ -38,9 +38,9 @@ export const ASK = "animations:ask";
 export const ANSWER = "animations:answer";
 
 /** Lets an assistant see what the page shows, and change it. Only while Vite serves the page: a built one has nobody to answer. */
-export function answerAssistants({ show, state }: { show(wish: Wish): void; state(): PageState }): void {
-  import.meta.hot?.on(ASK, ({ id, wish }: Ask) => {
-    show(wish);
+export function answerAssistants({ show, state }: { show(wish: Wish): Promise<void>; state(): PageState }): void {
+  import.meta.hot?.on(ASK, async ({ id, wish }: Ask) => {
+    await show(wish);
     import.meta.hot?.send(ANSWER, { id, isSeen: document.visibilityState === "visible", state: state() } satisfies Answer);
   });
 }

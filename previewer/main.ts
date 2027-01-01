@@ -1,14 +1,16 @@
 import { AmbientLight, Color, type Object3D, Raycaster, Vector2, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ARM_INJURIES, type AnimationPart, type ArmInjury, type Bone, BONES, LEG_INJURIES, type LegInjury, type Triple } from "../src";
+import { ARM_INJURIES, type AnimationPart, type ArmInjury, type Bone, BONES, hurtName, LEG_INJURIES, type LegInjury, type Triple } from "../src";
 import { begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
 import type { Clip } from "../src/view";
 import { answerAssistants } from "./assistant";
-import { loadCollection } from "./files";
-import { IDLE, Mannequin } from "./mannequin";
+import { Files } from "./files";
+import { Loading } from "./loading";
+import { EMPTY_HANDS, IDLE, Mannequin } from "./mannequin";
 import { momentsOf } from "./moments";
-import { type Kind, Physics } from "./physics";
+import { FALLING, type Kind, loadRapier, Physics } from "./physics";
+import type { Rapier } from "../src/physics";
 import { heightOf, surroundingsOf } from "./surroundings";
 import { type Controls, type Line, Timeline } from "./timeline";
 import { toolbar } from "./toolbar";
@@ -43,12 +45,60 @@ const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.95, 0);
 controls.enableDamping = true;
 
-const collection = await loadCollection();
+const collection = new Files();
+const loading = new Loading();
+/** What everything else needs: how everybody stands, and holds and aims each weapon. */
+const BASICS = [IDLE, ...Object.values(WEAPONS).flatMap(({ hold, aim }) => [hold, aim])];
+async function start(): Promise<Rapier> {
+  const all = collection.missing([...BASICS, ...FALLING]).length + 1;
+  let done = 0;
+  const stage = (title: string): (() => void) => {
+    loading.show(title, done, all);
+    return () => loading.show(title, ++done, all);
+  };
+  await collection.load(collection.missing(BASICS), stage("Basic animations"));
+  const tell = stage("Physics");
+  const [rapier] = await Promise.all([loadRapier(), collection.load(collection.missing(FALLING), tell)]);
+  tell();
+  return rapier;
+}
+const rapier = await start().catch((reason: unknown) => {
+  loading.fail("This couldn't be loaded", "Reload the page to try again.");
+  throw reason;
+});
 const lead = new Mannequin(collection.clips, blockBody(COLORS.lead));
 const others = COLORS.others.map((color) => new Mannequin(collection.clips, blockBody(color)));
 const props = new Props(lead, surroundingsOf(lead.root));
 scene.add(lead.root, props.root, ...others.map(({ root }) => root));
-const physics = new Physics(props.root, () => floor.position.y);
+const physics = new Physics(rapier, props.root, () => floor.position.y);
+
+/** What is hurt, which chooses variations of animations. */
+let hurtArm: ArmInjury | null = null;
+let hurtLeg: LegInjury | null = null;
+/** Loads what isn't there yet of some animations. */
+async function ready(title: string, names: Iterable<string>, hurt: readonly (ArmInjury | LegInjury | null)[] = [hurtArm, hurtLeg]): Promise<void> {
+  const missing = collection.missing(names, hurt);
+  if (missing.length === 0) return;
+  let done = 0;
+  const tell = (): void => loading.show(missing.length === 1 ? "1 animation" : `${done} of ${missing.length} animations`, done, missing.length);
+  loading.begin(`Loading ${title}`);
+  tell();
+  await collection.load(missing, () => {
+    done++;
+    tell();
+  });
+}
+let queue = Promise.resolve();
+/** Does what was clicked after everything that was clicked before, because that may still be loading. */
+function queued(job: () => Promise<void>): Promise<void> {
+  queue = queue.then(job).then(() => loading.end(), (reason: unknown) => {
+    console.error(reason);
+    loading.fail("This couldn't be loaded", "Click it again to try once more.");
+  }).then(() => {
+    for (const panel of [menu, happens]) panel.refresh();
+  });
+  return queue;
+}
 
 /** Seconds since the last movement of the body began. */
 let since = 0;
@@ -98,10 +148,9 @@ function choose(weapon: typeof choice): void {
   // What the legs do may need another use of the arms with it.
   move(moves);
 }
-/** What is hurt, which chooses variations of animations. */
-let hurtArm: ArmInjury | null = null;
-let hurtLeg: LegInjury | null = null;
-function injure(arm: ArmInjury | null, leg: LegInjury | null): void {
+async function hurt(arm: ArmInjury | null, leg: LegInjury | null): Promise<void> {
+  // Anything that was loaded can play again without another look at what it needs.
+  await ready("injuries", [...collection.clips.keys(), ...(arm ? [hurtName(EMPTY_HANDS, arm)] : [])], [arm, leg]);
   stand();
   const before = gestures && lead.clipOf(gestures);
   hurtArm = arm;
@@ -135,12 +184,13 @@ function isActive(name: string, line: "Body" | "Torso" | "Hit"): boolean {
 }
 const { actions, hits } = grouped(collection, (name, part) => {
   const [run, line] = WAYS[part];
-  const toggle = (): void => {
+  const toggle = async (): Promise<void> => {
     if (isActive(name, line)) return does.clear(line);
+    await ready(titled(name), [name]);
     run(name);
     isPlaying = true;
   };
-  return [titled(name), toggle, () => isActive(name, line)];
+  return [titled(name), () => void queued(toggle), () => isActive(name, line)];
 });
 const menu = new Panel("Filter", "/");
 menu.add({
@@ -165,7 +215,7 @@ const VARIANTS: Readonly<Record<string, Readonly<Record<string, readonly [kind: 
 const KINDS = Object.assign({}, ...Object.values(VARIANTS)) as (typeof VARIANTS)[string];
 async function happen(name: string): Promise<void> {
   const [kind, [left, up, ahead], bone, animation] = KINDS[name];
-  await physics.load();
+  if (animation) await ready(name, [animation]);
   // Whoever lies there stands up first, and everybody falls from what they did.
   if (animation) move(animation);
   else if (physics.kindOf(lead) && kind !== "flinch") move(moves);
@@ -174,7 +224,6 @@ async function happen(name: string): Promise<void> {
   const { y } = lead.root.rotation;
   const [sin, cos] = [Math.sin(y), Math.cos(y)];
   physics.push(lead, kind, [left * cos + ahead * sin, up, ahead * cos - left * sin], bone);
-  for (const panel of [menu, happens]) panel.refresh();
 }
 /** Metres a second that each tool gives to where the body was clicked, and what comes of it. */
 const PUSHES = { "Nudge, stays standing": ["flinch", 3], "Push over": ["fall", 3.5], "Shove hard, goes limp": ["ragdoll", 6] } as const satisfies Record<string, readonly [Kind, number]>;
@@ -183,20 +232,18 @@ let tool: Push | null = null;
 function use(name: Push | null): void {
   tool = name;
   canvas.classList.toggle("pushes", tool !== null);
-  // It is there by the first click.
-  if (tool) void physics.load();
 }
 const happens = new Panel("Filter these");
 happens.title("Physics");
-happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => (variant === name ? does.clear("Physics") : void happen(name)), () => variant === name]) })));
+happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => void queued(async () => (variant === name ? does.clear("Physics") : happen(name))), () => variant === name]) })));
 happens.title("Tools");
 happens.add({ title: "Push", isOpen: true, choices: (Object.keys(PUSHES) as Push[]).map((name): Choice => [name, () => use(tool === name ? null : name), () => tool === name]) });
 happens.title("Hits");
 happens.add(...hits);
 happens.title("Injuries");
 happens.add(
-  { title: "Arm", choices: [null, ...ARM_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No arm hurt", () => injure(hurtArm === injury ? null : injury, hurtLeg), () => hurtArm === injury]) },
-  { title: "Leg", choices: [null, ...LEG_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No leg hurt", () => injure(hurtArm, hurtLeg === injury ? null : injury), () => hurtLeg === injury]) },
+  { title: "Arm", choices: [null, ...ARM_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No arm hurt", () => void queued(() => hurt(hurtArm === injury ? null : injury, hurtLeg)), () => hurtArm === injury]) },
+  { title: "Leg", choices: [null, ...LEG_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No leg hurt", () => void queued(() => hurt(hurtArm, hurtLeg === injury ? null : injury)), () => hurtLeg === injury]) },
 );
 const right = happens.build([], []);
 right.classList.add("right");
@@ -208,7 +255,7 @@ const ray = new Raycaster();
 const pointer = new Vector2();
 const pressed = new Vector2();
 const boneOf = (part: Object3D | null): Bone | null => (part === null ? null : (BONES as readonly string[]).includes(part.name) ? (part.name as Bone) : boneOf(part.parent));
-async function pushAt(x: number, y: number): Promise<void> {
+function pushAt(x: number, y: number): void {
   if (!tool) return;
   const { left, top, width, height } = canvas.getBoundingClientRect();
   ray.setFromCamera(pointer.set(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
@@ -220,14 +267,13 @@ async function pushAt(x: number, y: number): Promise<void> {
   const way = ray.ray.direction.clone();
   way.y *= LEVEL;
   way.normalize().multiplyScalar(speed);
-  await physics.load();
   isPlaying = true;
   if (first.who === lead) variant = name;
   physics.push(first.who, kind, way.toArray(), first.bone, first.met.point);
 }
 canvas.addEventListener("pointerdown", ({ clientX, clientY }) => pressed.set(clientX, clientY));
 canvas.addEventListener("pointerup", ({ clientX, clientY, button }) => {
-  if (button === 0 && pressed.distanceTo(pointer.set(clientX, clientY)) < STILL) void pushAt(clientX, clientY);
+  if (button === 0 && pressed.distanceTo(pointer.set(clientX, clientY)) < STILL) pushAt(clientX, clientY);
 });
 /** What the line of the body shows: after sitting down comes sitting, but whoever only stands again can still do the last thing once more. */
 const bodyOf = (): string => {
@@ -240,7 +286,7 @@ const does: Controls = {
     if (part === "Body") move(bodyOf());
     else if (part === "Torso") gesture(gestures);
     else if (part === "Hit") strike(hit);
-    else if (variant in KINDS) void happen(variant);
+    else if (variant in KINDS) void queued(() => happen(variant));
   },
   clear(part) {
     if (part === "Body") move(IDLE);
@@ -307,10 +353,11 @@ function tell(): void {
   told = now;
   for (const panel of [menu, happens]) panel.refresh();
 }
-document.querySelector(".loading")!.remove();
+loading.end();
 move(IDLE);
 answerAssistants({
-  show({ body, torso, hit: struck, weapon, time, playing, camera: seen }) {
+  show: ({ body, torso, hit: struck, weapon, time, playing, camera: seen }) => queued(async () => {
+    await ready("animations", [body, torso, struck].flatMap((name) => name || []));
     if (weapon !== undefined) choose(weapon);
     if (body !== undefined) move(body);
     if (torso !== undefined) torso === "" ? drop() : gesture(torso);
@@ -326,8 +373,7 @@ answerAssistants({
       controls.target.set(...seen.target);
       controls.update();
     }
-    for (const panel of [menu, happens]) panel.refresh();
-  },
+  }),
   state() {
     const { body, torso, hit: struck } = lead.playing;
     const { seconds, repeats } = body.clip.animation;

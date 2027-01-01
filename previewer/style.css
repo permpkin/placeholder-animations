@@ -47,12 +47,18 @@ button:hover, button:focus-visible, summary:hover, summary:focus-visible { backg
 .track input::-webkit-slider-thumb { appearance: none; width: 8px; height: 22px; background: #d8dde3; border: 0; border-radius: 3px; }
 .track input::-moz-range-thumb { width: 8px; height: 22px; background: #d8dde3; border: 0; border-radius: 3px; }
 .track input:focus-visible { outline: 1px solid #6f9fd0; border-radius: 3px; }
-.loading { position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto; }
+.loading { position: fixed; inset: 0; box-sizing: border-box; width: 300px; height: fit-content; margin: auto; display: grid; gap: 4px; padding: 14px 16px; background: #1b2027; border: 1px solid #3c4450; border-radius: 4px; box-shadow: 0 6px 24px #0008; }
+.loading span { font-size: 12px; color: #98a2ae; }
+.loading progress { appearance: none; width: 100%; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #15181d; }
+.loading progress::-webkit-progress-bar { background: #15181d; }
+.loading progress::-webkit-progress-value { background: #6f9fd0; transition: width 0.15s; }
+.loading progress::-moz-progress-bar { background: #6f9fd0; }
 /* On a phone both menus are below the view, beside each other. */
 @media (max-width: 760px) {
   :root { --menu: 0px; }
   canvas { height: 50%; }
   .panel, .panel.right { top: 50%; width: 50%; border-top: 1px solid #3c4450; }
+  .loading { bottom: 50%; }
   .toolbar { top: 6px; left: 6px; }
   .toolbar span { display: none; }
   .timeline { left: 6px; right: 6px; bottom: calc(50% + 6px); }

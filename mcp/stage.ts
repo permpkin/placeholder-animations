@@ -3,10 +3,10 @@ import { z } from "zod";
 import { BONES, fingerBones, FINGERS, type Triple } from "../src";
 import { begin, Props } from "../src/preview";
 import { blockBody } from "../previewer/body";
-import type { Collection } from "../previewer/collection";
 import { IDLE, Mannequin } from "../previewer/mannequin";
 import { heightOf, surroundingsOf } from "../previewer/surroundings";
 import { weaponFor, type WeaponName, WEAPONS } from "../previewer/weapons";
+import type { Collection } from "./library";
 
 const { degToRad, radToDeg, clamp } = MathUtils;
 /** The same colours as on the page. */

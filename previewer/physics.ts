@@ -35,6 +35,8 @@ const FALLS = {
   back: ["lying-on-back", "fetal-right", "fetal-get-up-right"], ahead: ["fall-flat", "lying-on-front", "trip-get-up"],
   left: ["shot-shoulder-right-fall", "fetal-right", "fetal-get-up-right"], right: ["shot-shoulder-left-fall", "fetal-left", "fetal-get-up-left"],
 } as const;
+/** The animations that it needs. */
+export const FALLING: readonly string[] = Object.values(FALLS).flat();
 
 const [place, other] = [new Vector3(), new Vector3()];
 const [turn, before] = [new Quaternion(), new Quaternion()];
@@ -105,25 +107,21 @@ interface Falling {
   since: number;
 }
 
-let loading: Promise<Rapier> | null = null;
-/** It is large, so it is loaded when it is needed for the first time. */
-const loadRapier = (): Promise<Rapier> => loading ??= import("@dimforge/rapier3d-compat").then(async (rapier) => {
+/** It is large, so it is a file of its own, and the page can say that it is loading. */
+export const loadRapier = async (): Promise<Rapier> => {
+  const rapier = await import("@dimforge/rapier3d-compat");
   await rapier.init();
   return rapier;
-});
+};
 
 /** Lets the physics have people of the previewer, and give them back to the animations. */
 export class Physics {
   private room: Room | null = null;
-  private rapier: Rapier | null = null;
   private readonly falling = new Map<Mannequin, Falling>();
 
   /** `things` are solid, and `height` is that of the ground. */
-  constructor(private readonly things: Object3D, private readonly height: () => number) {}
+  constructor(private readonly rapier: Rapier, private readonly things: Object3D, private readonly height: () => number) {}
 
-  async load(): Promise<void> {
-    this.rapier = await loadRapier();
-  }
   get isOn(): boolean {
     return this.falling.size > 0;
   }
@@ -140,7 +138,7 @@ export class Physics {
     return this.falling.get(who)?.since ?? 0;
   }
 
-  /** `push` is in metres a second, in the world, and goes to what hangs on that bone, or all of the body with null. Call `load` before. */
+  /** `push` is in metres a second, in the world, and goes to what hangs on that bone, or all of the body with null. */
   push(who: Mannequin, kind: Kind, push: Triple, bone: Bone | null, at: Vector3 | null = null): void {
     const now = this.falling.get(who);
     // Whoever falls already goes on falling.
@@ -150,7 +148,7 @@ export class Physics {
       return;
     }
     if (now) this.end(who);
-    this.room ??= new Room(this.rapier!, this.height(), this.things);
+    this.room ??= new Room(this.rapier, this.height(), this.things);
     let rises: Falling["rises"] = null;
     if (kind === "fall") {
       const low = this.lyingOf(who);

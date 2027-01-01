@@ -8,8 +8,8 @@ import type { Weapon } from "./weapons";
 /** The torso turns these further than the legs do. It takes over the others. */
 const ADDS: ReadonlySet<Bone> = new Set(["spine", "chest", "neck", "head"]);
 export const IDLE = "idle";
-/** What arms do that hold nothing, when one of them is hurt. */
-const EMPTY_HANDS = "hold-nothing";
+/** What arms do that hold nothing, when one of them is hurt. There are only the variations for that. */
+export const EMPTY_HANDS = "hold-nothing";
 /** Seconds of each step in which somebody gets to where they are at some moment. */
 const STEP = 1 / 60;
 const JUST_BEFORE = 0.001;
