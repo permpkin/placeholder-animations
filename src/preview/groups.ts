@@ -60,10 +60,10 @@ const GROUP: readonly Rule[] = [
 const UPPER: readonly Rule[] = [
   [/^(aim|hold|ready|draw)-/, "Weapons", "Hold and aim"], [/^reload|magazine|jam$|bolt$|silencer|^clean-rifle|^dry-fire/, "Weapons", "Reload and care"], [/^blind-fire|^throw/, "Weapons", "Fire and throw"], [/^swing|^stab/, "Weapons", "Strike"],
   [/^signal-(point|come|move)/, "Signals", "Directions"], [/^signal-(one|two|three|many|countdown)/, "Signals", "Numbers"], [/^signal/, "Signals", "Orders"],
-  [/^threaten|^demand|^order|^yell|^lower-gun/, "Talk and gestures", "Threats and demands"], [/^phone|^radio|^call|^talk|^shout|^beg|^plead/, "Talk and gestures", "Speak"], [/^nod|^thumbs|^up-yours|^no-way|^shrug|^damn|^point|shoulder$|^cup-ear/, "Talk and gestures", "Gestures"],
+  [/^hands-/, "Give up"], [/^threaten|^demand|^order|^yell|^lower-gun/, "Talk and gestures", "Threats and demands"], [/^phone|^radio|^call|^talk|^shout|^beg|^plead/, "Talk and gestures", "Speak"], [/^nod|^thumbs|^up-yours|^no-way|^shrug|^damn|^point|shoulder$|^cup-ear/, "Talk and gestures", "Gestures"],
   [/^cry|^cower|^cover-face|^listen/, "Feelings"], [/^/, "Habits"],
 ];
-const LOWER: readonly Rule[] = [[/^idle|^crouch$/, "Stand and crouch"], [/^/, "Walk and run"]];
+const LOWER: readonly Rule[] = [[/^hands-/, "Give up"], [/^idle|^crouch$/, "Stand and crouch"], [/^/, "Walk and run"]];
 const FULL: readonly Rule[] = [
   [/^crawl|^dive-to-crawl|^roll/, "Move", "Crawl and roll"], [/^swim|^wade|^cannonball/, "Move", "Swim"], [/slope|^falling/, "Move", "Fall and slide"],
   [/^aim-prone/, "Fight", "Aim lying down"], [/^blind-fire|gun/, "Fight", "Guns"], [/knife/, "Fight", "Knife"], [/^cautious|^peek|^study|^draw-in|^give-up|grenade/, "Fight", "Scout"],

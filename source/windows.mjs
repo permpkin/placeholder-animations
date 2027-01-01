@@ -1,5 +1,6 @@
 // At a window, just to see what is going on out there. The page with the animations has the same one.
-import { above, add, keys, make, step, track, wave, world } from "./rig.mjs";
+import { WINDOW_HURRY } from "../src/things.ts";
+import { above, add, animations, keys, make, step, track, wave, world } from "./rig.mjs";
 import { gunUntil, handAt, handOver, inWorld, LOOSE, trunk } from "./together.mjs";
 
 /** Metres from the soldier to the glass, in the middle of the wall, and from the ground to the sill. The same distance is in gaze.ts of the simulation. */
@@ -105,4 +106,10 @@ function atWindow(name, seconds, place, moves, left, right = [[0, LOOSE.rightHan
     const latch = (down) => ({ ...grips(0), at: add(grips(0).at, [0, -down, 0]) });
     atWindow("close-bifold-window", seconds, place, moves, [[0, LOOSE.leftHand], [0.15, LOOSE.leftHand], [0.75, grips(80)], ...steps, [2.5, latch(0)], [2.65, latch(0.07)], [2.8, latch(0.07)], [3.3, LOOSE.leftHand]]);
   }
+}
+
+// Torn open by somebody who has no time, with the gun back in the hands at the end.
+for (const how of ["sliding", "bifold"]) {
+  const { seconds, poseAt, ...facts } = animations[`open-${how}-window`];
+  make(`open-${how}-window-fast`, { ...facts, seconds: seconds / WINDOW_HURRY, blend: 0.15, gun: gunUntil(seconds / WINDOW_HURRY) }, (time) => poseAt(time * WINDOW_HURRY));
 }

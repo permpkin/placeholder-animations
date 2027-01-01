@@ -107,7 +107,15 @@ export function holdsUp(base, seconds, shakes, [nod, look]) {
 }
 export const STANDS_UP = holdsUp(leans(STAND, [0, -2]), 6, 0, [6, 22]);
 export const KNEELS_UP = holdsUp(KNEELS, 6, 1, [-10, 26]);
-make("hands-up-idle", { part: "whole", seconds: 6, repeats: true, blend: 0.3, gun: NO_GUN }, STANDS_UP);
+const ARMS = { part: "torso", repeats: true, blend: 0.3, gun: NO_GUN };
+/** Only what the upper body does in a pose, as far as it differs from that of the legs below. */
+const upper = ({ place, hips, leftFoot, rightFoot, ...pose }, legs) => ({ ...pose, ...Object.fromEntries(["spine", "chest", "neck", "head"].map((bone) => [bone, pose[bone].map((v, i) => v - legs[bone][i])])) });
+/** Arms that go on by themselves, over whatever the legs do, and the legs of somebody who stands there like that. */
+export function raised(arms, pose, seconds, legs, poseAt) {
+  make(arms, { ...ARMS, seconds }, (time) => upper(poseAt(time), legs(time)));
+  make(pose, { part: "legs", seconds, repeats: true, blend: 0.3, gun: NO_GUN, torso: arms }, (time) => ({ ...poseAt(0), ...legs(time) }));
+}
+raised("hands-up", "hands-up-idle", 6, () => leans(STAND, [0, -2]), STANDS_UP);
 make("hands-up-crouch", { part: "whole", seconds: 6, repeats: true, blend: 0.3, gun: NO_GUN }, KNEELS_UP);
 {
   // Caught in the open by shots: bent, with weak knees, the head between the shoulders and the hands half up. All of it shakes, in waves.
@@ -129,7 +137,8 @@ make("hands-up-crouch", { part: "whole", seconds: 6, repeats: true, blend: 0.3, 
       ...hands((m) => ({ ...WEAK(m), at: add(WEAK(m).at, [(m > 0 ? by : other) * 0.014, (m > 0 ? other : by) * 0.012, 0]) })),
     };
   };
-  make("hands-up-shaking", { part: "whole", seconds, repeats: true, blend: 0.3, gun: NO_GUN }, shaking);
+  // The knees give way with the legs, and the arms and the head shake by themselves.
+  raised("hands-up-shake", "hands-up-shaking", seconds, (time) => ({ ...SLOUCHED, place: shaking(time).place }), shaking);
 
   // Out of a sprint. The left foot stops it at 0.16 seconds, everything above it goes on and then jerks back, and the arms fly up.
   const [stops, travel] = [1.4, [0, 0.8]];

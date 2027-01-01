@@ -1,6 +1,6 @@
 # Placeholder animations
 
-1,099 animations for human characters, the code that makes them, and a page to look at them. They are plain JSON, so any engine can read them, and there is a small player for Three.js.
+1,104 animations for human characters, the code that makes them, and a page to look at them. They are plain JSON, so any engine can read them, and there is a small player for Three.js.
 
 They cover walking, running, crawling and swimming, sitting, eating and sleeping, talking and waving, fights, injuries, work at tables and counters, doors, windows, ladders and stairs, cars, bikes, a tank and a helicopter, and much that two people do together. Many have variations for somebody with a hurt arm or leg.
 

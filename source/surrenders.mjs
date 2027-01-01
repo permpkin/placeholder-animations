@@ -1,5 +1,5 @@
 // What somebody does who has given up: down on the knees and flat on the belly when bullets come close, hands behind the head when told to, and back to the gun when things change.
-import { hands, holdsUp, KNEELS, KNEELS_UP, LOCKED, STANDS_UP, tremble, UP } from "./arrests.mjs";
+import { hands, holdsUp, KNEELS, KNEELS_UP, LOCKED, raised, STANDS_UP, tremble, UP } from "./arrests.mjs";
 import { leans, looks, NO_GUN, SIDES, STAND } from "./cuffs.mjs";
 import { above, add, animations, keys, make, pointOn, smooth, step, track, travelling, wave, world } from "./rig.mjs";
 import { handOver, inWorld, LOOSE, mixed, moved, ON_FRONT, onGround, oneThen } from "./together.mjs";
@@ -37,7 +37,7 @@ function locked(base, seconds, shakes, [nod, look]) {
   };
 }
 const [STANDS_HEAD, KNEELS_HEAD] = [locked(leans(STAND, [0, -2]), 6, 0, [2, 24]), locked(KNEELS, 6, 0.7, [-6, 24])];
-make("hands-head-idle", { ...LOOP, seconds: 6 }, STANDS_HEAD);
+raised("hands-head", "hands-head-idle", 6, () => leans(STAND, [0, -2]), STANDS_HEAD);
 make("hands-head-crouch", { ...LOOP, seconds: 6 }, KNEELS_HEAD);
 make("hands-head-prone", { ...LOOP, seconds: 6 }, PRONE_HEAD);
 

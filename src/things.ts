@@ -100,6 +100,9 @@ const hits = (way: number): { car: Moment[] } => ({
 /** How many times as fast people get on and off vehicles in a hurry. */
 export const HURRIES = { car: 1.65, bike: 1.6, tank: 1.45 } as const;
 
+/** The same for somebody who tears a window open. */
+export const WINDOW_HURRY = 1.8;
+
 /** A bike that somebody picks up: metres from them to its wheels, metres that it lies above the ground, how much of the way up it is after some seconds, and degrees that it leans when it lies there. */
 export const PICKED_UP = { from: 1.3, up: 0.13, moments: [[0, 0], [0.95, 0], [1.4, 0.34], [1.8, 0.72], [2.2, 1], [2.9, 1]], lies: 86 } as const;
 /** Seen by whoever looks at its wheels. `m` is 1 when it lies on its left side, and its front is to their left then. */
@@ -121,6 +124,10 @@ const folded = (...all: readonly (readonly [seconds: number, degrees: number])[]
   leaf: all.map(([at, by]): Moment => [at, [-PANE, 0, WINDOW], [0, -by, 0]]),
   pane: all.map(([at, by]): Moment => [at, [PANE * (2 * Math.cos(by * DEGREE) - 1), 0, WINDOW], [0, by, 0]]),
 });
+
+const SLID_OPEN = slid([0, 0], [0.72, 0], [0.85, 0.03], [1.3, 0.03], [1.85, 0.56]);
+const FOLDED_OPEN = folded([0, 0], [0.8, 0], [1.2, 20], [1.35, 30], [1.5, 40], [1.65, 50], [1.8, 60], [1.95, 70], [2.1, 80]);
+const inHurry = (path: readonly Moment[]): Moment[] => path.map(([at, ...rest]): Moment => [at / WINDOW_HURRY, ...rest]);
 
 /** Doors without hinges, in metres. Of a sliding one: how wide each panel is, how far its middle is from that of the wall, how far it is out of the plane of the wall, and how far it slides. */
 export const PANEL = { width: 0.87, at: 0.405, across: 0.025, slides: 0.75 };
@@ -202,9 +209,11 @@ export const PATHS = {
   "put-groceries-in-boot": { boot: lifted(BOOT, [0, BOOT_OPEN]) },
   "put-box-in-boot": { boot: lifted(BOOT, [0, BOOT_OPEN]) },
 
-  "open-sliding-window": slid([0, 0], [0.72, 0], [0.85, 0.03], [1.3, 0.03], [1.85, 0.56]),
+  "open-sliding-window": SLID_OPEN,
+  "open-sliding-window-fast": { pane: inHurry(SLID_OPEN.pane) },
   "close-sliding-window": slid([0, 0.56], [0.85, 0.56], [1.4, 0.05], [1.8, 0.05], [1.88, 0]),
-  "open-bifold-window": folded([0, 0], [0.8, 0], [1.2, 20], [1.35, 30], [1.5, 40], [1.65, 50], [1.8, 60], [1.95, 70], [2.1, 80]),
+  "open-bifold-window": FOLDED_OPEN,
+  "open-bifold-window-fast": { leaf: inHurry(FOLDED_OPEN.leaf), pane: inHurry(FOLDED_OPEN.pane) },
   "close-bifold-window": folded([0, 80], [1, 80], [1.15, 70], [1.3, 60], [1.45, 50], [1.6, 40], [1.75, 30], [1.9, 20], [2.05, 10], [2.2, 0]),
   "open-sliding-door-inside": panel("open-sliding-door-inside", 1),
   "open-sliding-door-outside": panel("open-sliding-door-outside", -1),
