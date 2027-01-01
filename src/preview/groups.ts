@@ -19,48 +19,59 @@ const REACTIONS: readonly Rule[] = [
   [/flinch/, "Startled", "Flinches"], [/^shocked|^startled|startled$|^double-take|^duck-scared|^scared-trip|^freeze-panic/, "Startled", "Shocks"],
   [/^alerted|^spot-/, "Alerted"],
 ];
+const VEHICLES = ["Situational", "Vehicles"] as const;
+const BIKES: readonly Rule[] = ([["bicycle", "Bicycle"], ["motorbike", "Motorbike"], ["dirt-bike", "Dirt bike"], ["cruiser", "Cruiser"], ["scooter", "Scooter"]] as const).map(([word, heading]) => [new RegExp(`-${word}(-|$)|^${word}`), ...VEHICLES, "Bikes", heading]);
+const seated = (word: string, heading: string): readonly Rule[] => [
+  [new RegExp(`^get-(in|out).*-${word}`), ...VEHICLES, heading, "Get in and out"], [new RegExp(`^(open|close)-${word}-door`), ...VEHICLES, heading, "Doors"], [new RegExp(`^aim-from-${word}`), ...VEHICLES, heading, "Aim out"],
+  [new RegExp(`^lean-.*-${word}`), ...VEHICLES, heading, "Lean in and out"], [new RegExp(`^drag-out-of-${word}(?!-right)`), ...VEHICLES, heading, "Drag out, left door"], [new RegExp(`^drag-out-of-${word}`), ...VEHICLES, heading, "Drag out, right door"], [new RegExp(`^(?!phone).*-${word}$`), ...VEHICLES, heading, "Inside"],
+];
+/** What needs something around somebody or in their hands, other than a weapon that anybody can have, for any part of the body and any number of people. */
+const SITUATIONS: readonly Rule[] = [
+  [/^(put-in|pull-from)-vehicle|^shove-into-box|body-(into|in|out)-/, "Situational", "Bodies and captives"],
+  [/^handcuffed|-cuffs$/, "Situational", "Handcuffed"],
+  [/^bang-on-car|^lying-in-boot|boot$|bonnet|^inspect-engine|^repair|^refuel|^change-tyre/, ...VEHICLES, "Boot, bonnet and repairs"],
+  [/^drive-car/, ...VEHICLES, "Car", "Inside"], [/^drive$/, ...VEHICLES, "Humvee", "Inside"], ...seated("car", "Car"), ...seated("vehicle", "Humvee"), ...BIKES, [/^(fall|kick|pick).*-bike/, ...VEHICLES, "Bikes", "Fall and pick up"],
+  [/^tank/, ...VEHICLES, "Tank"], [/^helicopter|^man-door-gun|^fire-door-gun|^rope|^slide-rope/, ...VEHICLES, "Helicopter and rope"], [/turret|truck-gun/, ...VEHICLES, "Mounted guns"], [/^horse/, ...VEHICLES, "Horse"], [/^skate/, ...VEHICLES, "Skateboard"],
+  [/^drunk-carry/, "Situational", "Things", "Carry"], [/^drunk|drunk$|^table-drunk/, "Situational", "Drunk"],
+  [/garage/, "Situational", "Doors and windows", "Garage door"], [/sliding-(door|lock)/, "Situational", "Doors and windows", "Sliding door"], [/tilt-door/, "Situational", "Doors and windows", "Tilting door"], [/window/, "Situational", "Doors and windows", "Windows"], [/door|keyhole|pick-lock/, "Situational", "Doors and windows", "Door"],
+  [/^stairs/, "Situational", "Stairs and ladders", "Stairs"], [/^escalator/, "Situational", "Stairs and ladders", "Escalator"], [/^ladder/, "Situational", "Stairs and ladders", "Ladder"],
+  [/^torch/, "Situational", "Things", "Torch"],
+  [/^ledge/, "Situational", "Walls and fences", "Ledge"], [/^abseil|^climb|^vault|over-wall|^boost-up|^pull-up-wall/, "Situational", "Walls and fences", "Climb"], [/^squeeze-(left|right)|^press-flat|^corner-dive|^balance|^crawl-under/, "Situational", "Walls and fences", "Squeeze and balance"], [/^(lean-on|knock)-wall|^slump-down|^sit-wounded/, "Situational", "Walls and fences", "Against a wall"],
+  [/corner/, "Situational", "Cover", "Corners"], [/^crouch-(to-)?(cover|peek|shuffle)/, "Situational", "Cover", "Crouching"], [/^(run-to-)?(cover|peek|shuffle)-(left|right)/, "Situational", "Cover", "Standing"],
+  [/^drink|^eat|cigarette|^smoke|^cheers/, "Situational", "Things", "Eat, drink and smoke"],
+  [/^hide|hide$|^stuck-in-box|^duck-into/, "Situational", "Hiding places"],
+  [/^table|^plan-at/, "Situational", "Furniture", "Table"], [/chair|^sit$|^sit-down|^stand-up/, "Situational", "Furniture", "Chair"], [/toilet-sit|onto-toilet|^pee-|^wet/, "Situational", "Furniture", "Toilet"], [/tv$/, "Situational", "Furniture", "Television"], [/bed$/, "Situational", "Furniture", "Bed"],
+  [/^clerk|till$|^pay/, "Situational", "Work", "Shop"], [/^bartender/, "Situational", "Work", "Bar"], [/fridge|microwave/, "Situational", "Work", "Kitchen"], [/switch|power|aircon/, "Situational", "Work", "Switches"],
+  [/animal|poo$/, "Situational", "Animals"],
+  [/^carry(?!-body)|leash/, "Situational", "Things", "Carry"], [/groceries/, "Situational", "Things", "Groceries"], [/^(?!shadow).*box$/, "Situational", "Things", "Boxes"], [/^(pick-up|place)-(item|small)/, "Situational", "Things", "Pick up and put down"], [/^(throw-underarm|toss-sidearm)/, "Situational", "Things", "Throw"],
+  [/mask/, "Situational", "Things", "Mask"], [/binoculars|photo|film|letter|coin|flare|drone|^bandage(?!-leg)/, "Situational", "Things", "Use"],
+  [/launcher/, "Situational", "Weapons", "Launcher"], [/^man-gun|^reload-belt|mortar/, "Situational", "Weapons", "Machine gun and mortar"], [/mine|tripwire|charge$|wire$|explosive|detonator|sandbag/, "Situational", "Weapons", "Mines, wire and sandbags"],
+  [/^baseball/, "Situational", "Sport", "Baseball"], [/^basketball/, "Situational", "Sport", "Basketball"],
+];
 /** More than one person. */
 const GROUP: readonly Rule[] = [
-  [/^(open-)?handcuff/, "Arrests", "Handcuffs"], [/captive|^put-in-vehicle|^pull-from-vehicle|^shove-into/, "Arrests", "Captives"], [/^arrest|^search|papers/, "Arrests", "Stop and search"],
-  [/^drag-out-of-car(?!-right)/, "Drag out", "Car, left door"], [/^drag-out-of-car/, "Drag out", "Car, right door"], [/^drag-out-of-vehicle(?!-right)/, "Drag out", "Humvee, left door"], [/^drag-out-of-vehicle/, "Drag out", "Humvee, right door"],
-  [/^choke/, "Fights", "Chokes"], [/stab|^cut-throat/, "Fights", "Stabs"], [/^strike/, "Fights", "Strikes"], [/^punch|^tackle|^spar|^push-away|^grab|over-wall/, "Fights", "By hand"],
+  [/^(open-)?handcuff/, "Arrests", "Handcuffs"], [/captive/, "Arrests", "Captives"], [/^arrest|^search|papers/, "Arrests", "Stop and search"],
+  [/^choke/, "Fights", "Chokes"], [/stab|^cut-throat/, "Fights", "Stabs"], [/^strike/, "Fights", "Strikes"], [/^punch|^tackle|^spar|^push-away|^grab/, "Fights", "By hand"],
   [/body-shoulder/, "Bodies", "On the shoulder"], [/^(tap|inspect|kick)-/, "Bodies", "Check"], [/body/, "Bodies", "Carry and drag"],
   [/^treat|compressions|friend$|^comfort|^help/, "Care"],
   [/around/, "Make way"],
   [/^/, "Friends"],
 ];
 const UPPER: readonly Rule[] = [
-  [/^(aim|hold|ready|draw)-(?!leash)/, "Weapons", "Hold and aim"], [/^reload|magazine|jam$|bolt$|silencer|^clean-rifle|^dry-fire/, "Weapons", "Reload and care"], [/^(blind-)?fire|^throw|^toss-sidearm|detonator/, "Weapons", "Fire and throw"], [/^swing|^stab/, "Weapons", "Strike"],
+  [/^(aim|hold|ready|draw)-/, "Weapons", "Hold and aim"], [/^reload|magazine|jam$|bolt$|silencer|^clean-rifle|^dry-fire/, "Weapons", "Reload and care"], [/^blind-fire|^throw/, "Weapons", "Fire and throw"], [/^swing|^stab/, "Weapons", "Strike"],
   [/^signal-(point|come|move)/, "Signals", "Directions"], [/^signal-(one|two|three|many|countdown)/, "Signals", "Numbers"], [/^signal/, "Signals", "Orders"],
   [/^threaten|^demand|^order|^yell|^lower-gun/, "Talk and gestures", "Threats and demands"], [/^phone|^radio|^call|^talk|^shout|^beg|^plead/, "Talk and gestures", "Speak"], [/^nod|^thumbs|^up-yours|^no-way|^shrug|^damn|^point|shoulder$|^cup-ear/, "Talk and gestures", "Gestures"],
-  [/binoculars|photo|film|letter|coin|flare|mines|^bandage/, "Things", "Use"], [/^eat|^smoke|cigarette/, "Things", "Eat and smoke"], [/^torch/, "Things", "Torch"], [/mask/, "Things", "Mask"], [/carry|leash/, "Things", "Carry"],
   [/^cry|^cower|^cover-face|^listen/, "Feelings"], [/^/, "Habits"],
 ];
-const LOWER: readonly Rule[] = [
-  [/^idle|^crouch$/, "Stand and crouch"], [/^aim-from/, "Out of a vehicle"], [/^stairs/, "Stairs and escalators", "Stairs"], [/^escalator/, "Stairs and escalators", "Escalator"], [/^sit|^stand/, "Sit"], [/door/, "Doors"],
-  [/corner/, "Cover", "Corners"], [/^crouch.*(cover|peek|shuffle)/, "Cover", "Crouching"], [/cover|peek|shuffle/, "Cover", "Standing"],
-  [/^/, "Walk and run"],
-];
-const BIKES: readonly Rule[] = ([["bicycle", "Bicycle"], ["motorbike", "Motorbike"], ["dirt-bike", "Dirt bike"], ["cruiser", "Cruiser"], ["scooter", "Scooter"]] as const).map(([word, heading]) => [new RegExp(`^(?!dance).*-${word}(-|$)|^${word}`), "Vehicles", "Bikes", heading]);
-const seated = (word: string, heading: string): readonly Rule[] => [
-  [new RegExp(`^get-(in|out).*-${word}`), "Vehicles", heading, "Get in and out"], [new RegExp(`^(open|close)-${word}-door`), "Vehicles", heading, "Doors"], [new RegExp(`^lean-.*-${word}`), "Vehicles", heading, "Lean in and out"], [new RegExp(`^(?!dance).*-${word}$`), "Vehicles", heading, "Inside"],
-];
+const LOWER: readonly Rule[] = [[/^idle|^crouch$/, "Stand and crouch"], [/^/, "Walk and run"]];
 const FULL: readonly Rule[] = [
-  [/^crawl|^dive-to-crawl|^roll/, "Move", "Crawl and roll"], [/^swim|^wade|water$|^cannonball/, "Move", "Swim"], [/^ladder/, "Move", "Ladder"], [/^ledge/, "Move", "Ledge"], [/^abseil|^climb|^vault|^window-dive|^squeeze|slope|^press-flat|^corner-dive|^balance|^falling/, "Move", "Climb, jump and squeeze"],
-  [/^bang-on-car|^lying-in-boot|boot$|bonnet|^inspect-engine|^repair|^refuel|^change-tyre/, "Vehicles", "Boot, bonnet and repairs"],
-  [/^drive-car/, "Vehicles", "Car", "Inside"], [/^drive$/, "Vehicles", "Humvee", "Inside"], ...seated("car", "Car"), ...seated("vehicle", "Humvee"), ...BIKES, [/^(fall|kick|pick).*-bike/, "Vehicles", "Bikes", "Fall and pick up"],
-  [/^tank/, "Vehicles", "Tank"], [/^helicopter|^man-door-gun|^fire-door-gun|^rope|^slide-rope/, "Vehicles", "Helicopter and rope"], [/turret|truck-gun/, "Vehicles", "Mounted guns"], [/^horse/, "Vehicles", "Horse"], [/^skate/, "Vehicles", "Skateboard"],
-  [/^drunk/, "Drunk"],
-  [/garage/, "Doors and windows", "Garage door"], [/sliding-(door|lock)/, "Doors and windows", "Sliding door"], [/tilt-door/, "Doors and windows", "Tilting door"], [/window/, "Doors and windows", "Windows"], [/door|keyhole|pick-lock/, "Doors and windows", "Door"],
-  [/^aim-prone/, "Fight", "Aim lying down"], [/^blind-fire|gun|^reload|mortar/, "Fight", "Guns"], [/knife/, "Fight", "Knife"], [/mine|tripwire|charge$|wire|grenade|explosive/, "Fight", "Mines and grenades"], [/^cautious|^peek|^binoculars|^study|^draw-in|^sandbag|sandbag|^give-up|^alert|drone/, "Fight", "Scout and dig in"],
-  [/^surrender/, "Give up", "Surrender"], [/^hands-/, "Give up", "Hands up"], [/cuff/, "Give up", "Handcuffed"],
-  [/^table-drunk|drunk$/, "Drunk"],
-  [/^table|^plan-at/, "Sit", "At a table"], [/chair/, "Sit", "Chair"], [/toilet|^pee|pee$|^wet/, "Sit", "Toilet"], [/tv$/, "Sit", "Television"],
-  [/^hide|hide$|^stuck-in-box/, "Hide"],
-  [/^wake|^jump-out-of-bed|^doze|^lie-in-bed/, "Lie and sleep", "Sleep and wake up"], [/^fetal/, "Lie and sleep", "Curled up"], [/^lying|^lie-|^trip-get|^fall-flat|^slump/, "Lie and sleep", "On the ground"],
-  [/^bandage|wounded|^pain|painkiller|tourniquet|^reach-for-help|^wince/, "Wounded"],
-  [/^shadow/, "Free time", "Exercise"], [/^clerk|till$|^pay/, "Work", "Shop"], [/^bartender/, "Work", "Bar"], [/groceries/, "Work", "Groceries"], [/box/, "Work", "Boxes"], [/fridge|microwave/, "Work", "Kitchen"], [/^(pick-up|place|drop)-/, "Work", "Pick up and put down"], [/switch|power|disguise|guard|^stand-at|^salute|aircon/, "Work", "Duty and switches"],
-  [/^dance/, "Free time", "Dance"], [/^push-ups|^sit-ups|^squats|^jumping|^stretch|^meditate/, "Free time", "Exercise"], [/^baseball|^basketball/, "Free time", "Sport"], [/^eat|^drink/, "Free time", "Eat and drink"], [/^boo$|^laugh|^hold-laugh|^air-guitar|^slap|^fart|animal|^look-thumbs|^kick-ground|poo$/, "Free time", "Fun and animals"],
+  [/^crawl|^dive-to-crawl|^roll/, "Move", "Crawl and roll"], [/^swim|^wade|^cannonball/, "Move", "Swim"], [/slope|^falling/, "Move", "Fall and slide"],
+  [/^aim-prone/, "Fight", "Aim lying down"], [/^blind-fire|gun/, "Fight", "Guns"], [/knife/, "Fight", "Knife"], [/^cautious|^peek|^study|^draw-in|^give-up|grenade/, "Fight", "Scout"],
+  [/^surrender/, "Give up", "Surrender"], [/^hands-/, "Give up", "Hands up"],
+  [/^wake|^doze/, "Lie and sleep", "Sleep and wake up"], [/^fetal/, "Lie and sleep", "Curled up"], [/^lying|^lie-|^trip-get|^fall-flat/, "Lie and sleep", "On the ground"],
+  [/^bandage|^pain|painkiller|tourniquet|^reach-for-help|^wince/, "Wounded"],
+  [/^dance/, "Free time", "Dance"], [/^shadow|^push-ups|^sit-ups|^squats|^jumping|^stretch|^meditate/, "Free time", "Exercise"], [/^boo$|^laugh|^hold-laugh|^air-guitar|^slap|^fart|^look-thumbs|^kick-ground/, "Free time", "Fun"],
+  [/disguise|guard|^stand-at|^salute/, "Duty"],
   [/^/, "Habits"],
 ];
 /** What each part of the body is called, and how its animations are sorted. */
@@ -68,7 +79,7 @@ const BODY: Readonly<Record<AnimationPart, readonly [heading: string, rules: rea
   torso: ["Upper torso", UPPER], legs: ["Lower torso", LOWER], whole: ["Full torso", FULL], hit: ["Hits", []],
 };
 
-/** Animations as branches of a menu: what somebody does, by the part of the body, and what happens to them, and apart from that where they are hit. */
+/** Animations as branches of a menu: what somebody does, by the part of the body or else by the things that it needs, and what happens to them, and apart from that where they are hit. */
 export function grouped(library: Library, choice: (animation: string, part: AnimationPart) => Choice, without: ReadonlySet<string> = new Set()): { readonly actions: readonly Branch[]; readonly hits: readonly Branch[] } {
   const names = offered(library);
   const [actions, hits]: { title: string; order: number; choices: Choice[]; branches: typeof actions }[][] = [[], []];
@@ -99,6 +110,12 @@ export function grouped(library: Library, choice: (animation: string, part: Anim
         const [, ...what] = REACTIONS[reaction];
         // They come last.
         put(actions, ["Reactions", ...what], 10_000 + reaction, added);
+        continue;
+      }
+      const situation = fitting(SITUATIONS, name);
+      if (situation >= 0) {
+        const [, ...where] = SITUATIONS[situation];
+        put(actions, where, 9500 + situation, added);
         continue;
       }
       const isGroup = library.partnersOf(name).length > 0;
