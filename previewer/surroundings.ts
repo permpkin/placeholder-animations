@@ -1,5 +1,5 @@
 import type { Object3D } from "three";
-import { type Model, type Surroundings, vehiclesAround } from "../src/preview";
+import { type Model, outlined, type Surroundings, vehiclesAround } from "../src/preview";
 import { launcher, ON_SHOULDER } from "./weapons";
 import { SPOTS, tripodGun, vehicle } from "./vehicles";
 
@@ -8,7 +8,7 @@ const PARKED = vehiclesAround(SPOTS);
 export const heightOf = (animation: string): number => Math.max(0, ...(PARKED[animation] ?? []).map(({ at }) => -at[1]));
 /** What `PATHS` moves that isn't just boxes here. */
 const MOVED = ["bicycle", "car", "motorbike"] as const;
-const AT_TRIPOD: readonly Model[] = [{ make: async () => tripodGun(), at: [0, 0, 0] }];
+const AT_TRIPOD: readonly Model[] = [{ make: async () => outlined(tripodGun()), at: [0, 0, 0] }];
 
 /** Plain grey models for the vehicles and mounted guns around whoever has these bones. */
 export const surroundingsOf = (root: Object3D): Surroundings => ({

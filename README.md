@@ -4,6 +4,8 @@
 
 They cover walking, running, crawling and swimming, sitting, eating and sleeping, talking and waving, fights, injuries, work at tables and counters, doors, windows, ladders and stairs, cars, bikes, a tank and a helicopter, and much that two people do together. Many have variations for somebody with a hurt arm or leg.
 
+If they are useful to you, you can [support the work on Ko-fi](https://ko-fi.com/permpkin2498).
+
 ## Look at them
 
 ```bash

@@ -2,6 +2,7 @@ import { BoxGeometry, ConeGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, 
 import type { Triple } from "../animation";
 import { GARAGE_HEIGHT, GLIDES_FROM, GRIND_RAIL, LOOPS, PANE, PANEL, type Path, PATHS, placeAlong, SWINGS, turnAlong, type Turns } from "../things";
 import type { Actor } from "./actors";
+import { outlined } from "./outline";
 
 /** Something plain for an animation to happen at. Places are in metres to the left, up and ahead of where the soldier begins. */
 interface Box {
@@ -69,7 +70,7 @@ const beamColour = new MeshBasicMaterial({ color: 0xffe9a8, transparent: true, o
 const plain = (isRound = false): Mesh => {
   const mesh = new Mesh(isRound ? round : shape, colour);
   mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
+  return outlined(mesh);
 };
 
 /** All walls are as thick, in metres. */

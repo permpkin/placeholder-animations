@@ -1,6 +1,6 @@
 import type { Group, Object3D } from "three";
 import { FLOOR, GUN, GUNS, PILOT, COPILOT, GUNNERS, ROTORS, ROPES, SEAT, type Triple } from "../src";
-import type { Spots, VehicleKind } from "../src/preview";
+import { outlined, type Spots, type VehicleKind } from "../src/preview";
 import { block, both, CLEAR, cut, DARK, GREY, group, hinged, ring, rod, wheel } from "./shapes";
 
 /** Where a front door has its hinges on a car and a humvee: metres to the left and ahead. */
@@ -192,6 +192,6 @@ const made = new Map<VehicleKind, Group>();
 /** One of its own, which shares its shapes with the others. */
 export function vehicle(kind: VehicleKind): Group {
   let first = made.get(kind);
-  if (!first) made.set(kind, (first = MAKES[kind]()));
+  if (!first) made.set(kind, (first = outlined(MAKES[kind]())));
   return first.clone();
 }
