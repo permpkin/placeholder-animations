@@ -3,19 +3,19 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { AnimationPart } from "../src";
 import { advance, begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
+import type { Clip } from "../src/view";
 import { Collection } from "./collection";
-import { Mannequin } from "./mannequin";
-import { type Chosen, Playing } from "./playing";
+import { IDLE, Mannequin } from "./mannequin";
+import { momentsOf } from "./moments";
 import { heightOf, surroundingsOf } from "./surroundings";
+import { type Line, Timeline } from "./timeline";
 import { weaponFor, type WeaponName, WEAPONS } from "./weapons";
 
 const COLORS = { lead: 0xb4b4ba, others: [0x86a3bf, 0x9db58a], ground: 0x4b5158, sky: 0x2a2f36 };
 /** Longest step in seconds, so that nothing jumps after the page was hidden. */
 const LONGEST_STEP = 0.1;
-const IDLE = "idle";
 
 const canvas = document.querySelector("canvas")!;
-const help = document.querySelector<HTMLElement>(".help")!;
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -51,6 +51,9 @@ let choice: WeaponName | "none" | "fitting" = "fitting";
 let moves = IDLE;
 let gestures = "";
 let hit = "";
+let isPlaying = true;
+/** Does somebody have a handle of the timeline? */
+let isHeld = false;
 function arm(): void {
   const fits = weaponFor(gestures) ?? weaponFor(moves);
   const name = choice === "fitting" ? fits : choice === "none" ? null : choice;
@@ -92,7 +95,7 @@ const weapons = (names: readonly WeaponName[]): Choice[] => names.map((name) => 
 const WAYS: Readonly<Record<AnimationPart, { readonly run: (name: string) => void; readonly chosen: () => string }>> = {
   legs: { run: move, chosen: () => moves }, whole: { run: move, chosen: () => moves }, torso: { run: gesture, chosen: () => gestures }, hit: { run: strike, chosen: () => hit },
 };
-const { actions, reactions } = grouped(collection, (name, part) => [titled(name), () => WAYS[part].run(name), () => WAYS[part].chosen() === name]);
+const { actions, reactions } = grouped(collection, (name, part) => [titled(name), () => { WAYS[part].run(name); isPlaying = true; }, () => WAYS[part].chosen() === name]);
 const menu = new Panel("Filter", "/");
 menu.add({
   title: "Attachments",
@@ -105,19 +108,65 @@ const heading = document.createElement("h2");
 heading.textContent = "Reactions";
 const right = happens.build([heading], []);
 right.classList.add("right");
-const playing = new Playing();
-document.body.append(menu.build([], []), right, playing.root);
-/** Shows what was chosen in the menus and above the view. */
+/** What the line of the body shows: after sitting down comes sitting, but whoever only stands again can still do the last thing once more. */
+const bodyOf = (): string => {
+  const { name } = lead.playing.body.clip;
+  return name === IDLE ? moves : name;
+};
+const timeline = new Timeline({
+  again(part) {
+    isPlaying = true;
+    if (part === "Body") move(bodyOf());
+    else if (part === "Torso") gesture(gestures);
+    else strike(hit);
+  },
+  clear(part) {
+    if (part === "Body") move(IDLE);
+    else if (part === "Torso") drop();
+    else {
+      hit = "";
+      lead.recover();
+    }
+    if (!isPlaying) lead.settle();
+  },
+  seek(part, seconds) {
+    if (part === "Body") {
+      // Everybody in it begins again, and gets to the same moment.
+      const { body } = lead.playing;
+      since = (body.clip.name === bodyOf() ? Math.max(0, since - body.seconds) : 0) + seconds;
+      begin(collection, moves, lead, others);
+      for (const actor of [lead, ...others]) if (actor.root.visible) actor.seekBody(since);
+    } else if (part === "Torso") {
+      if (lead.playing.torso?.clip.name !== gestures) lead.play(gestures);
+      lead.seek("torso", seconds);
+    } else {
+      if (!lead.playing.hit) lead.play(hit);
+      lead.seek("hit", seconds);
+    }
+  },
+  hold: (held) => { isHeld = held; },
+  toggle: () => { isPlaying = !isPlaying; },
+});
+document.body.append(menu.build([], []), right, timeline.root);
+const moments = new Map<string, readonly number[]>();
+/** The line of an animation that was chosen. One that is over has its handle at the end. */
+function line(part: string, animation: string, playing: { readonly clip: Clip; readonly seconds: number } | null): Line {
+  const clip = collection.clips.get(animation)!;
+  const { seconds, repeats } = clip.animation;
+  const isSeen = playing?.clip === clip;
+  let marks = moments.get(animation);
+  if (!marks) moments.set(animation, (marks = momentsOf(clip)));
+  return { part, animation, seconds, moments: marks, isSeen, now: !isSeen ? seconds : repeats ? playing.seconds % seconds : Math.min(playing.seconds, seconds), canClear: animation !== IDLE };
+}
+/** Shows what was chosen in the timeline and in the menus. */
 function tell(): void {
   const { body, torso, hit: struck } = lead.playing;
-  // After sitting down comes sitting, but whoever only stands again can still do the last thing once more.
-  const does = body === IDLE ? moves : body;
-  const chosen: Chosen[] = [{ part: "Body", animation: does, isSeen: body === does, again: () => move(does), clear: does === IDLE ? undefined : () => move(IDLE) }];
-  if (gestures) chosen.push({ part: "Torso", animation: gestures, isSeen: torso === gestures, again: () => gesture(gestures), clear: drop });
-  if (hit) chosen.push({ part: "Hit", animation: hit, isSeen: struck === hit, again: () => strike(hit), clear: () => { hit = ""; lead.recover(); } });
-  if (playing.show(chosen)) for (const panel of [menu, happens]) panel.refresh();
+  const lines = [line("Body", bodyOf(), body)];
+  if (gestures) lines.push(line("Torso", gestures, torso));
+  if (hit) lines.push(line("Hit", hit, struck));
+  if (timeline.show(lines, isPlaying)) for (const panel of [menu, happens]) panel.refresh();
 }
-help.textContent = "Drag to look around, right-drag to shift, scroll to zoom.";
+document.querySelector(".loading")!.remove();
 move(IDLE);
 
 const timer = new Timer();
@@ -131,8 +180,10 @@ renderer.setAnimationLoop((time) => {
     camera.aspect = wide / high;
     camera.updateProjectionMatrix();
   }
-  since += seconds;
-  for (const actor of [lead, ...others]) if (actor.root.visible) advance(actor, seconds);
+  if (isPlaying && !isHeld) {
+    since += seconds;
+    for (const actor of [lead, ...others]) if (actor.root.visible) advance(actor, seconds);
+  }
   props.update(since);
   tell();
   controls.update();

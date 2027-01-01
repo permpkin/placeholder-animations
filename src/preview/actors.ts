@@ -51,6 +51,11 @@ export function begin(library: Library, name: string, lead: Actor, others: reado
 
 /** What repeats stays on the spot, but turns there, and what doesn't goes where it leads. */
 export function advance(actor: Actor, seconds: number): void {
+  travel(actor, seconds);
+  actor.update(seconds);
+}
+/** Moves somebody like that, without going on with the animation. */
+export function travel(actor: Actor, seconds: number): void {
   if (actor.isBusy || actor.turning !== 0) {
     const { position, rotation } = actor.root;
     const [left, ahead, up] = actor.speed;
@@ -60,5 +65,4 @@ export function advance(actor: Actor, seconds: number): void {
     position.z += (ahead * cos - left * sin) * seconds;
     rotation.y += actor.turning * RADIANS * seconds;
   }
-  actor.update(seconds);
 }

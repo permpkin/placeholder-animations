@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5180. The menu on the left has everything that people do, by the part of the body that moves, and the one on the right what happens to them, such as hits. Type into a filter to find something: it also looks at the headings. Above the view is what you chose. Press a name there to play it again, or its cross to end only that. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. "Attachments" in the menu has others for all of them, or none.
+Then open http://localhost:5180. The menu on the left has everything that people do, by the part of the body that moves, and the one on the right what happens to them, such as hits. Type into a filter to find something: it also looks at the headings. Below the view is a timeline of each animation that you chose. Drag its handle to see any moment, press its name to play it again, or its cross to end only that one. Space pauses everything. The yellow lines are where a movement ends and the next one begins. They are found from how fast the body moves (`previewer/moments.ts`), because the files only have poses at an even rate. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. "Attachments" in the menu has others for all of them, or none.
 
 The body is made of plain blocks, with the joints of the skeleton drawn over them. "View" in the menu hides those.
 

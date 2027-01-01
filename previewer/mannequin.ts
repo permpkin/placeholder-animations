@@ -1,12 +1,14 @@
 import { type Object3D, Quaternion, Vector3 } from "three";
 import { type Bone, BONES, HAND_NUMBERS, isUpper } from "../src";
-import type { Actor } from "../src/preview";
+import { type Actor, travel } from "../src/preview";
 import { type Clip, Hands, HOOKS, isHook, KEEPERS } from "../src/view";
 import type { Weapon } from "./weapons";
 
 /** The torso turns these further than the legs do. It takes over the others. */
 const ADDS: ReadonlySet<Bone> = new Set(["spine", "chest", "neck", "head"]);
-const IDLE = "idle";
+export const IDLE = "idle";
+/** Seconds of each step in which somebody gets to where they are at some moment. */
+const STEP = 1 / 60;
 
 interface Playing {
   readonly clip: Clip;
@@ -42,6 +44,8 @@ export class Mannequin implements Actor {
   /** How everything was when the last change began, and how many seconds ago that was. */
   private readonly before: { readonly turns: readonly Quaternion[]; readonly hips: Vector3; readonly fingers: Float32Array };
   private readonly fingers = new Float32Array(2 * HAND_NUMBERS);
+  /** Where it stood when the body began what it does. */
+  private readonly origin = { place: new Vector3(), yaw: 0 };
   private since = 1;
   private blend = 1;
 
@@ -68,10 +72,39 @@ export class Mannequin implements Actor {
     return !this.body.clip.animation.repeats;
   }
 
-  /** What can be seen of each part. The torso has nothing of its own while the whole body moves. */
-  get playing(): { readonly body: string; readonly torso: string | null; readonly hit: string | null } {
+  /** What can be seen of each part, and for how long it has been there. The torso has nothing of its own while the whole body moves. */
+  get playing(): { readonly body: Readonly<Playing>; readonly torso: Readonly<Playing> | null; readonly hit: Readonly<Playing> | null } {
     const { body, torso, hit } = this;
-    return { body: body.clip.name, torso: body.clip.animation.part === "whole" ? null : (torso?.clip.name ?? null), hit: hit?.clip.name ?? null };
+    return { body, torso: body.clip.animation.part === "whole" ? null : torso, hit };
+  }
+
+  /** Is as it will be some seconds after the body began what it does now, and maybe something after that. */
+  seekBody(seconds: number): void {
+    const { animation } = this.body.clip;
+    const isOver = animation.next !== null && seconds >= animation.seconds;
+    const until = isOver ? animation.seconds : seconds;
+    this.root.position.copy(this.origin.place);
+    this.root.rotation.y = this.origin.yaw;
+    if (this.isBusy || this.turning !== 0) for (let now = 0; now < until; now += STEP) travel(this, Math.min(STEP, until - now));
+    if (isOver) {
+      this.play(animation.next!);
+      this.seekBody(seconds - until);
+      return;
+    }
+    this.body.seconds = seconds;
+    if (this.goesAlong && this.torso) this.torso.seconds = seconds;
+    this.settle();
+  }
+  /** The same for a gesture or a hit that it has. */
+  seek(part: "torso" | "hit", seconds: number): void {
+    const playing = this[part];
+    if (playing) playing.seconds = seconds;
+    this.settle();
+  }
+  /** Ends a change from one animation to another at once. */
+  settle(): void {
+    this.since = this.blend;
+    this.pose();
   }
 
   /** Ends a hit before it is over. */
@@ -96,6 +129,8 @@ export class Mannequin implements Actor {
       return;
     }
     this.body = playing;
+    this.origin.place.copy(this.root.position);
+    this.origin.yaw = this.root.rotation.y;
     // "aim" is for whatever weapon there is, and nothing without one.
     const along = torso === "aim" ? (this.weapon?.aim ?? null) : torso;
     if (along !== null) this.torso = this.start(along);
