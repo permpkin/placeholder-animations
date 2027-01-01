@@ -24,6 +24,8 @@ export interface Controls {
   /** Everything stands still while somebody has a handle. */
   hold(isHeld: boolean): void;
   toggle(): void;
+  /** Takes an injury away. */
+  heal(injury: string): void;
 }
 interface Row {
   readonly root: HTMLElement;
@@ -47,6 +49,8 @@ export class Timeline {
   readonly root = document.createElement("div");
   private readonly toggle: HTMLButtonElement;
   private readonly list = document.createElement("div");
+  /** Injuries, beside each other above the lines. */
+  private readonly injuries = document.createElement("div");
   private rows: readonly Row[] = [];
   private shown = "";
   private isPlaying: boolean | null = null;
@@ -55,7 +59,8 @@ export class Timeline {
     this.root.className = "timeline";
     this.toggle = button("Pause", () => controls.toggle());
     this.toggle.className = "toggle";
-    this.root.append(this.toggle, this.list);
+    this.injuries.className = "injuries";
+    this.root.append(this.injuries, this.toggle, this.list);
     addEventListener("keydown", (e) => {
       const isTyping = e.target instanceof HTMLInputElement && e.target.type === "search";
       if (e.key !== " " || e.repeat || isTyping || (e.target instanceof HTMLElement && e.target.matches("summary"))) return;
@@ -63,6 +68,16 @@ export class Timeline {
       e.preventDefault();
       controls.toggle();
     });
+  }
+
+  /** A button for each, which takes it away. */
+  hurt(injuries: readonly string[]): void {
+    this.injuries.replaceChildren(...injuries.map((injury) => {
+      const title = titled(injury);
+      const it = button(`Heal ${title}`, () => this.controls.heal(injury));
+      it.append(iconOf("Injuries")!, title, iconOf("Clear")!);
+      return it;
+    }));
   }
 
   show(lines: readonly Line[], isPlaying: boolean): void {

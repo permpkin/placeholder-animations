@@ -155,6 +155,7 @@ async function hurt(arm: ArmInjury | null, leg: LegInjury | null): Promise<void>
   const before = gestures && lead.clipOf(gestures);
   hurtArm = arm;
   hurtLeg = leg;
+  timeline.hurt([arm, leg].filter((injury) => injury !== null));
   lead.injure(arm, leg);
   isPlaying = true;
   // Something that ends by itself begins again, or nobody would see what is different.
@@ -317,6 +318,7 @@ const does: Controls = {
   },
   hold: (held) => { isHeld = held; },
   toggle: () => { isPlaying = !isPlaying; },
+  heal: (injury) => void queued(() => hurt(hurtArm === injury ? null : hurtArm, hurtLeg === injury ? null : hurtLeg)),
 };
 const timeline = new Timeline(does);
 const wireframe = new Wireframe();

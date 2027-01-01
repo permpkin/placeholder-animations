@@ -24,7 +24,7 @@ Then open http://localhost:5180. The menu on the left has everything that people
 
 "Physics" lets the body fall with [Rapier](https://rapier.rs): limp, or with muscles that follow an animation until it gets up again, thrown by a car, or only flinching above the hips. Chairs, walls and vehicles are solid to whoever falls. With "Push" under "Tools", click any part of a body to push it there, away from you: a nudge, a push that makes it fall and get up, or a shove after which it stays down. Press the tool again to put it away. The cross of the physics in the timeline gives the body back to its animation.
 
-"Injuries" hurts an arm, a leg or both. Animations that have a variation for that use it from then on, and the timeline shows its name. Those are standing, walking, running, crouching and crawling for legs, and holding, aiming, reloading and throwing for arms. All others stay as they are.
+"Injuries" hurts an arm, a leg or both. Animations that have a variation for that use it from then on, and the timeline shows its name. Each injury is also a button above the timeline, which takes it away. Those are standing, walking, running, crouching and crawling for legs, and holding, aiming, reloading and throwing for arms. All others stay as they are.
 
 The page begins with the basic animations and the physics. Every other animation is loaded when you choose it for the first time, together with what plays along with it or after it.
 

@@ -30,6 +30,10 @@ button:hover, button:focus-visible, summary:hover, summary:focus-visible { backg
 .toolbar button[aria-pressed="true"] { background: #35506e; }
 .timeline { position: fixed; left: calc(var(--menu) + 12px); right: calc(var(--menu) + 12px); bottom: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; background: #1b2027; border: 1px solid #3c4450; border-radius: 4px; }
 .timeline > div { flex: 1; min-width: 0; }
+.injuries { position: absolute; left: -1px; bottom: calc(100% + 8px); display: flex; flex-wrap: wrap; gap: 6px; }
+.injuries button { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 10px; background: #1b2027; border: 1px solid #3c4450; }
+.injuries button:hover, .injuries button:focus-visible { background: #272e38; }
+.injuries .icon { color: #98a2ae; }
 .toggle { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: #272e38; }
 .line { display: grid; grid-template-columns: 24px minmax(0, 210px) minmax(80px, 1fr) 84px; align-items: center; gap: 6px; height: 30px; }
 .line button { padding: 3px 6px; }
