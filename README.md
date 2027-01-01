@@ -1,4 +1,4 @@
-# Human animation pack
+# Placeholder animations
 
 1,099 animations for human characters, the code that makes them, and a page to look at them. They are plain JSON, so any engine can read them, and there is a small player for Three.js.
 
@@ -52,15 +52,15 @@ A name that ends in an injury, such as `walk-left-upper-leg`, takes the place of
 As a submodule in a project with npm workspaces:
 
 ```bash
-git submodule add https://github.com/permpkin/human-animation-pack.git packages/human-animation-pack
+git submodule add https://github.com/permpkin/placeholder-animations.git packages/placeholder-animations
 ```
 
 ```ts
-import { parseAnimation } from "human-animation-pack";
-import { Clip, Hands } from "human-animation-pack/view";
+import { parseAnimation } from "placeholder-animations";
+import { Clip, Hands } from "placeholder-animations/view";
 ```
 
-`previewer/mannequin.ts` is a short example of a character that plays legs, torso and hits at the same time. A project with characters and models of its own can build its page from `human-animation-pack/preview`: give `Props` an `Actor` and some `Surroundings`. `vehiclesAround` says where vehicles stand, and `HOOKS` how a gun lies in a hand. `previewer/surroundings.ts` uses both.
+`previewer/mannequin.ts` is a short example of a character that plays legs, torso and hits at the same time. A project with characters and models of its own can build its page from `placeholder-animations/preview`: give `Props` an `Actor` and some `Surroundings`. `vehiclesAround` says where vehicles stand, and `HOOKS` how a gun lies in a hand. `previewer/surroundings.ts` uses both.
 
 It is TypeScript without a build step, so the project needs a bundler that reads it, such as Vite.
 
@@ -83,4 +83,4 @@ That takes about a minute and writes all of `animations/` again. `source/rig.mjs
 
 [Creative Commons Attribution 4.0](LICENSE): use, change and share all of this, also in something that you sell, as long as you give credit and say if you changed it. This is enough:
 
-> Human animation pack by permpkin, https://github.com/permpkin/human-animation-pack, CC BY 4.0
+> Placeholder animations by permpkin, https://github.com/permpkin/placeholder-animations, CC BY 4.0
