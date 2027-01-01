@@ -1,0 +1,36 @@
+{
+  "name": "human-animation-pack",
+  "version": "0.1.0",
+  "description": "Animations for human characters, the code that makes them, and a page to look at them",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/permpkin/human-animation-pack.git"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./view": "./src/view/index.ts",
+    "./preview": "./src/preview/index.ts",
+    "./animations/*": "./animations/*"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "make": "node scripts/make.mjs",
+    "typecheck": "tsc -p ."
+  },
+  "peerDependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
