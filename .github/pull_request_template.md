@@ -13,7 +13,7 @@
 ## For animations
 
 - [ ] They are made in `source/`, and `npm run make` wrote `animations/`. No JSON was changed by hand.
-- [ ] `git status` shows no changes to other animations.
+- [ ] Only the animations that I meant to change are in it. On some computers `npm run make` changes a few others by a hair, and those are left out.
 - [ ] Feet don't slide, and nothing goes through the body, the ground or what stands around.
 - [ ] It ends in the pose of `next`, or its last moment leads into the first.
 

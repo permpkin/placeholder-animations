@@ -78,7 +78,7 @@ The second one draws rows of moments without a browser, and prints jumps and fee
 - the gun is somewhere sensible the whole time, and the start and end fit `idle` or `next`
 - a torso animation also looks right with `--legs=walk` and `--legs=sit`
 
-Fix and look again until it is right. Then see with `git status` that only the animations you meant have changed.
+Fix and look again until it is right. Then see with `git status` which animations have changed. On some computers a few others differ by a hair: put those back with `git restore`, after `npm run compare` has shown that they are the same.
 
 ## 6. Hand over
 

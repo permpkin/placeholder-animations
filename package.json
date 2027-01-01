@@ -24,6 +24,7 @@
     "dev": "vite",
     "build": "vite build",
     "make": "node scripts/make.mjs",
+    "compare": "node scripts/compare.mjs",
     "stills": "node scripts/stills.mjs",
     "typecheck": "tsc -p ."
   },

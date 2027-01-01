@@ -31,6 +31,7 @@ The body is made of plain blocks, with the joints of the skeleton drawn over the
 | `animations/` | One JSON file for each animation, and `animations.json` with all names. Written by `npm run make`, so never change them by hand |
 | `source/` | The code that says where hips, feet, hands and gun are at a few moments of each |
 | `scripts/make.mjs` | Turns that into `animations/` |
+| `scripts/compare.mjs` | Says whether `animations/` is what `source/` makes, after `npm run make` |
 | `scripts/stills.mjs` | Draws moments of animations into a picture, without a browser |
 | `src/` | The format and its parser, the skeleton, the rest pose, and where things such as doors and horses are during an animation |
 | `src/view/` | `Clip` and `Hands`, which read an animation and bend fingers with Three.js |
@@ -95,7 +96,7 @@ It also prints how fast hands, feet and head get, which shows jumps, and the low
 
 ## Send yours
 
-Pull requests with new or better animations and grey models are welcome. Checks refuse everything else, and compare `animations/` with what `source/` makes. These files may change:
+Pull requests with new or better animations and grey models are welcome. Checks refuse everything else, and compare `animations/` with what `source/` makes. On some computers `npm run make` changes a few others by a hair: leave those out. These files may change:
 
 - `source/` and `animations/`, and a line in `scripts/make.mjs` that imports a new file
 - `src/preview/props.ts` and `src/preview/vehicles.ts`: what stands around an animation
