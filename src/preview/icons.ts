@@ -1,5 +1,5 @@
 import {
-  AlarmClock, Anchor, Angry, Armchair, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, Axe, Backpack, Beef, Bike, Blinds, Bomb, Bone, Box, Boxes, BrickWall, Briefcase, Camera, Car, CarFront, ChefHat,
+  AlarmClock, Anchor, Angry, Armchair, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, Axe, Backpack, Beef, BicepsFlexed, Bike, Blinds, Bomb, Bone, Box, Boxes, BrickWall, Briefcase, Camera, Car, CarFront, ChefHat,
   Cigarette, CircleAlert, CircleParking, CloudLightning, Compass, CornerDownRight, createElement, Crosshair, DoorClosed, DoorOpen, Dumbbell, Eye, FileSearch, FlameKindling, Flag, Flashlight, Footprints, Grab, GripHorizontal, Guitar, Hammer, Hand,
   HandFist, HandHeart, HandHelping, HandMetal, Handshake, Hash, HeartPulse, IdCard, type IconNode, Laugh, LayoutPanelLeft, Link, Lock, Martini, Megaphone, MessageCircle, MessageSquareWarning, Mountain, Move, MoveVertical, Music, PackageOpen,
   PanelsTopLeft, Paperclip, Pause, PersonStanding, Play, Plane, Pointer, RefreshCw, Rabbit, Scan, Search, Shield, ShieldHalf, Shirt, ShoppingBasket, ShoppingCart, Siren, Skull, Smile, Speech, SquareArrowOutUpRight, Sword, Swords, Target, Toilet,
@@ -38,7 +38,7 @@ const ICONS: Readonly<Record<string, IconNode>> = {
   Arrests: Siren, Handcuffs: Link, Captives: Lock, "Stop and search": FileSearch, "Drag out": UserRoundX, "Car, left door": CarFront, "Car, right door": CarFront, "Humvee, left door": Truck, "Humvee, right door": Truck,
   Fights: Swords, Chokes: Angry, Stabs: Sword, Strikes: Hammer, "By hand": HandFist, Bodies: Skull, "On the shoulder": Backpack, Check: Scan, "Carry and drag": Grab, Care: HandHeart, "Make way": ArrowRight, Friends: Handshake,
   // Reactions
-  Hits: Zap, Head: Smile, Chest: Shirt, Elsewhere: Zap, "Left shoulder": ArrowLeft, "Right shoulder": ArrowRight, "Left leg": Footprints, "Right leg": Footprints, "Shot down": Skull,
+  Hits: Zap, Head: Smile, Chest: Shirt, Elsewhere: Zap, Injuries: Bandage, Arm: BicepsFlexed, Leg: Footprints, "Left shoulder": ArrowLeft, "Right shoulder": ArrowRight, "Left leg": Footprints, "Right leg": Footprints, "Shot down": Skull,
   "Near misses": Wind, Front: ArrowDown, Behind: ArrowUp, Left: ArrowLeft, Right: ArrowRight, "Hit by a vehicle": Car, Tasered: CloudLightning, "Blasts, gas and fire": FlameKindling, Startled: CircleAlert, Flinches: HandHelping, Shocks: CircleAlert, Alerted: Siren,
   // Attachments, physics and tools
   "Blades and clubs": Axe, Ragdoll: Bone, Flinch: HeartPulse, Stagger: Move, "Fall and get up": ArrowDownUp, "Hit by a car": CarFront, Push: Pointer,

@@ -1,5 +1,5 @@
 import { type Object3D, Quaternion, Vector3 } from "three";
-import { type Bone, BONES, HAND_NUMBERS, isUpper } from "../src";
+import { type ArmInjury, type Bone, BONES, HAND_NUMBERS, hurtName, isUpper, type LegInjury } from "../src";
 import { type Actor, travel } from "../src/preview";
 import { type Clip, Hands, HOOKS, isHook, KEEPERS } from "../src/view";
 import type { Limp } from "../src/physics";
@@ -8,11 +8,15 @@ import type { Weapon } from "./weapons";
 /** The torso turns these further than the legs do. It takes over the others. */
 const ADDS: ReadonlySet<Bone> = new Set(["spine", "chest", "neck", "head"]);
 export const IDLE = "idle";
+/** What arms do that hold nothing, when one of them is hurt. */
+const EMPTY_HANDS = "hold-nothing";
 /** Seconds of each step in which somebody gets to where they are at some moment. */
 const STEP = 1 / 60;
 const JUST_BEFORE = 0.001;
 
 interface Playing {
+  /** Without the injury that `clip` may be for. */
+  readonly name: string;
   readonly clip: Clip;
   seconds: number;
 }
@@ -51,6 +55,8 @@ export class Mannequin implements Actor, Limp {
   private since = 1;
   private blend = 1;
   private isLimp = false;
+  private arm: ArmInjury | null = null;
+  private leg: LegInjury | null = null;
 
   /** `root` has the bones of `src/skeleton.ts` in it, by their names. */
   constructor(private readonly clips: ReadonlyMap<string, Clip>, readonly root: Object3D) {
@@ -191,7 +197,7 @@ export class Mannequin implements Actor, Limp {
     this.torso = this.startHold();
   }
   private startHold(): Playing | null {
-    return this.hold === null ? null : this.start(this.hold);
+    return this.hold !== null || this.arm !== null ? this.start(this.hold ?? EMPTY_HANDS) : null;
   }
 
   update(seconds: number): void {
@@ -210,10 +216,24 @@ export class Mannequin implements Actor, Limp {
     if (next !== null && isOver(body)) this.play(next);
   }
 
-  private start(name: string): Playing {
-    const clip = this.clips.get(name);
+  /** The variation of an animation for whoever is hurt, if there is one. */
+  clipOf(name: string): Clip {
+    const hurt = (injury: ArmInjury | LegInjury | null): Clip | undefined => (injury ? this.clips.get(hurtName(name, injury)) : undefined);
+    const clip = hurt(this.arm) ?? hurt(this.leg) ?? this.clips.get(name);
     if (!clip) throw new Error(`There is no animation called ${name}`);
-    return { clip, seconds: 0 };
+    return clip;
+  }
+  private start(name: string): Playing {
+    return { name, clip: this.clipOf(name), seconds: 0 };
+  }
+
+  /** From now on it uses the variations for these injuries. Something that ends by itself is finished first. */
+  injure(arm: ArmInjury | null, leg: LegInjury | null): void {
+    this.arm = arm;
+    this.leg = leg;
+    this.remember(this.body.clip.animation.blend);
+    if (!this.isBusy && this.clipOf(this.body.name) !== this.body.clip) this.body = this.start(this.body.name);
+    if (this.torso?.clip.animation.repeats ?? true) this.torso = this.goesAlong && this.torso ? this.start(this.torso.name) : this.startHold();
   }
 
   /** Whatever comes next begins from how the body is now. */

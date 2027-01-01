@@ -1,6 +1,6 @@
 import { AmbientLight, Color, type Object3D, Raycaster, Vector2, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { type AnimationPart, type Bone, BONES, type Triple } from "../src";
+import { ARM_INJURIES, type AnimationPart, type ArmInjury, type Bone, BONES, LEG_INJURIES, type LegInjury, type Triple } from "../src";
 import { begin, type Choice, grouped, Panel, Props, titled } from "../src/preview";
 import { blockBody, SKELETON } from "./body";
 import type { Clip } from "../src/view";
@@ -95,6 +95,19 @@ function choose(weapon: typeof choice): void {
   // What the legs do may need another use of the arms with it.
   move(moves);
 }
+/** What is hurt, which chooses variations of animations. */
+let hurtArm: ArmInjury | null = null;
+let hurtLeg: LegInjury | null = null;
+function injure(arm: ArmInjury | null, leg: LegInjury | null): void {
+  stand();
+  const before = gestures && lead.clipOf(gestures);
+  hurtArm = arm;
+  hurtLeg = leg;
+  lead.injure(arm, leg);
+  isPlaying = true;
+  // Something that ends by itself begins again, or nobody would see what is different.
+  if (gestures && lead.clipOf(gestures) !== before) gesture(gestures);
+}
 const isShown = { skeleton: true };
 function drop(): void {
   gestures = "";
@@ -163,6 +176,11 @@ happens.title("Tools");
 happens.add({ title: "Push", isOpen: true, choices: (Object.keys(PUSHES) as Push[]).map((name): Choice => [name, () => use(tool === name ? null : name), () => tool === name]) });
 happens.title("Hits");
 happens.add(...hits);
+happens.title("Injuries");
+happens.add(
+  { title: "Arm", choices: [null, ...ARM_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No arm hurt", () => injure(injury, hurtLeg), () => hurtArm === injury]) },
+  { title: "Leg", choices: [null, ...LEG_INJURIES].map((injury): Choice => [injury ? titled(injury) : "No leg hurt", () => injure(hurtArm, injury), () => hurtLeg === injury]) },
+);
 const right = happens.build([], []);
 right.classList.add("right");
 /** Clicks that don't turn the view push whoever is under them, away from the camera. */
@@ -196,7 +214,7 @@ canvas.addEventListener("pointerup", ({ clientX, clientY, button }) => {
 });
 /** What the line of the body shows: after sitting down comes sitting, but whoever only stands again can still do the last thing once more. */
 const bodyOf = (): string => {
-  const { name } = lead.playing.body.clip;
+  const { name } = lead.playing.body;
   return name === IDLE ? moves : name;
 };
 const does: Controls = {
@@ -223,11 +241,11 @@ const does: Controls = {
     if (part === "Body") {
       // Everybody in it begins again, and gets to the same moment.
       const { body } = lead.playing;
-      since = (body.clip.name === bodyOf() ? Math.max(0, since - body.seconds) : 0) + seconds;
+      since = (body.name === bodyOf() ? Math.max(0, since - body.seconds) : 0) + seconds;
       begin(collection, moves, lead, others);
       for (const actor of [lead, ...others]) if (actor.root.visible) actor.seekBody(since);
     } else if (part === "Torso") {
-      if (lead.playing.torso?.clip.name !== gestures) lead.play(gestures);
+      if (lead.playing.torso?.name !== gestures) lead.play(gestures);
       lead.seek("torso", seconds);
     } else {
       if (!lead.playing.hit) lead.play(hit);
@@ -241,13 +259,13 @@ const timeline = new Timeline(does);
 document.body.append(menu.build([], []), right, timeline.root);
 const moments = new Map<string, readonly number[]>();
 /** The line of an animation that was chosen. One that is over has its handle at the end. */
-function line(part: string, animation: string, playing: { readonly clip: Clip; readonly seconds: number } | null): Line {
-  const clip = collection.clips.get(animation)!;
+function line(part: string, animation: string, playing: { readonly name: string; readonly clip: Clip; readonly seconds: number } | null): Line {
+  const isSeen = playing?.name === animation;
+  const clip = isSeen ? playing.clip : lead.clipOf(animation);
   const { seconds, repeats } = clip.animation;
-  const isSeen = playing?.clip === clip;
-  let marks = moments.get(animation);
-  if (!marks) moments.set(animation, (marks = momentsOf(clip)));
-  return { part, animation, seconds, moments: marks, isSeen, now: !isSeen ? seconds : repeats ? playing.seconds % seconds : Math.min(playing.seconds, seconds), canClear: animation !== IDLE };
+  let marks = moments.get(clip.name);
+  if (!marks) moments.set(clip.name, (marks = momentsOf(clip)));
+  return { part, animation: clip.name, seconds, moments: marks, isSeen, now: !isSeen ? seconds : repeats ? playing.seconds % seconds : Math.min(playing.seconds, seconds), canClear: animation !== IDLE };
 }
 /** Shows what was chosen in the timeline and in the menus. */
 function tell(): void {
