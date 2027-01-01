@@ -1,13 +1,13 @@
-import { AmbientLight, Color, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
+import { AmbientLight, Color, DirectionalLight, GridHelper, Group, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { advance, begin, offered, Panel, Props, titled } from "../src/preview";
+import { blockBody, SKELETON } from "./body";
 import { Collection } from "./collection";
 import { Mannequin } from "./mannequin";
 import { heightOf, surroundingsOf } from "./surroundings";
 import { weaponFor, type WeaponName, WEAPONS } from "./weapons";
-import { Xbot } from "./xbot";
 
-const COLORS = { others: [0x6fa8dc, 0x9ccc65], ground: 0x4b5158, sky: 0x2a2f36 };
+const COLORS = { lead: 0xb4b4ba, others: [0x86a3bf, 0x9db58a], ground: 0x4b5158, sky: 0x2a2f36 };
 /** Longest step in seconds, so that nothing jumps after the page was hidden. */
 const LONGEST_STEP = 0.1;
 
@@ -30,16 +30,14 @@ const floor = new Group().add(ground, new GridHelper(40, 40, 0x6a717a, 0x5a6068)
 scene.add(floor, new AmbientLight(0xffffff, 1.3), sun);
 const camera = new PerspectiveCamera(40, 1, 0.05, 200);
 camera.position.set(3, 2.2, 4.5);
+camera.layers.enable(SKELETON);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(-0.5, 0.95, 0);
 controls.enableDamping = true;
 
-const [collection, xbot] = await Promise.all([Collection.load(), Xbot.load()]).catch((error: unknown) => {
-  help.textContent = "The animations or the model of the body couldn't be loaded. The model comes from the internet.";
-  throw error;
-});
-const lead = new Mannequin(collection.clips, xbot.body(() => {}));
-const others = COLORS.others.map((color) => new Mannequin(collection.clips, xbot.body((material) => { if (material instanceof MeshStandardMaterial) material.color.set(color); })));
+const collection = await Collection.load();
+const lead = new Mannequin(collection.clips, blockBody(COLORS.lead));
+const others = COLORS.others.map((color) => new Mannequin(collection.clips, blockBody(color)));
 const props = new Props(lead, surroundingsOf(lead.root));
 scene.add(lead.root, props.root, ...others.map(({ root }) => root));
 
@@ -77,6 +75,7 @@ function choose(weapon: typeof choice): void {
 }
 const panel = new Panel();
 panel.group("Weapon", true, [["The one that fits", () => choose("fitting")], ["No weapon", () => choose("none")], ...(Object.keys(WEAPONS) as WeaponName[]).map((name) => [titled(name), () => choose(name)] as const)]);
+panel.group("Skeleton", true, [["Show", () => camera.layers.enable(SKELETON)], ["Hide", () => camera.layers.disable(SKELETON)]]);
 const all = offered(collection);
 const choices = (names: readonly string[], run: (name: string) => void) => names.map((name) => [titled(name), () => run(name)] as const);
 panel.group("Legs, with any of the torso", true, choices(all("legs"), move));
