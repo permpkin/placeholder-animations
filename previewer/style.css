@@ -25,6 +25,9 @@ button:hover, button:focus-visible, summary:hover, summary:focus-visible { backg
 .panel details details, .panel details > button { margin-left: 10px; }
 .panel details > button { display: block; width: calc(100% - 10px); padding: 5px 10px; text-align: left; }
 .panel button[aria-pressed="true"] { background: #35506e; }
+.toolbar { position: fixed; top: 12px; left: calc(var(--menu) + 12px); display: flex; gap: 4px; padding: 4px; background: #1b2027; border: 1px solid #3c4450; border-radius: 4px; }
+.toolbar button { display: flex; align-items: center; gap: 6px; padding: 5px 10px; }
+.toolbar button[aria-pressed="true"] { background: #35506e; }
 .timeline { position: fixed; left: calc(var(--menu) + 12px); right: calc(var(--menu) + 12px); bottom: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; background: #1b2027; border: 1px solid #3c4450; border-radius: 4px; }
 .timeline > div { flex: 1; min-width: 0; }
 .toggle { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: #272e38; }
@@ -50,6 +53,8 @@ button:hover, button:focus-visible, summary:hover, summary:focus-visible { backg
   :root { --menu: 0px; }
   canvas { height: 50%; }
   .panel, .panel.right { top: 50%; width: 50%; border-top: 1px solid #3c4450; }
+  .toolbar { top: 6px; left: 6px; }
+  .toolbar span { display: none; }
   .timeline { left: 6px; right: 6px; bottom: calc(50% + 6px); }
   .line { grid-template-columns: 24px minmax(0, 110px) minmax(60px, 1fr) 78px; }
 }

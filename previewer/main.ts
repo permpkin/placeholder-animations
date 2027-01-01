@@ -11,7 +11,9 @@ import { momentsOf } from "./moments";
 import { type Kind, Physics } from "./physics";
 import { heightOf, surroundingsOf } from "./surroundings";
 import { type Controls, type Line, Timeline } from "./timeline";
+import { toolbar } from "./toolbar";
 import { weaponFor, type WeaponName, WEAPONS } from "./weapons";
+import { Wireframe } from "./wireframe";
 
 const COLORS = { lead: 0xb4b4ba, others: [0x86a3bf, 0x9db58a], ground: 0x4b5158, sky: 0x2a2f36 };
 /** Longest step in seconds, so that nothing jumps after the page was hidden. */
@@ -31,7 +33,8 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.02;
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 });
-const floor = new Group().add(ground, new GridHelper(40, 40, 0x6a717a, 0x5a6068));
+const grid = new GridHelper(40, 40, 0x6a717a, 0x5a6068);
+const floor = new Group().add(ground, grid);
 scene.add(floor, new AmbientLight(0xffffff, 1.3), sun);
 const camera = new PerspectiveCamera(40, 1, 0.05, 200);
 camera.position.set(3, 2.2, 4.5);
@@ -108,7 +111,6 @@ function injure(arm: ArmInjury | null, leg: LegInjury | null): void {
   // Something that ends by itself begins again, or nobody would see what is different.
   if (gestures && lead.clipOf(gestures) !== before) gesture(gestures);
 }
-const isShown = { skeleton: true };
 function drop(): void {
   gestures = "";
   arm();
@@ -145,7 +147,7 @@ menu.add({
   title: "Attachments",
   choices: [["The one that fits", () => choose("fitting"), () => choice === "fitting"], ["No weapon", () => choose("none"), () => choice === "none"]],
   branches: [{ title: "Guns", choices: weapons(["pistol", "rifle", "machine-gun"]) }, { title: "Blades and clubs", choices: weapons(["knife", "hatchet", "bat"]) }],
-}, ...actions, { title: "View", choices: [["Skeleton", () => { isShown.skeleton = !isShown.skeleton; camera.layers[isShown.skeleton ? "enable" : "disable"](SKELETON); }, () => isShown.skeleton]] });
+}, ...actions);
 /** What the physics do: how, metres a second to the left, up and ahead, and the bone that they go to, or all of the body. */
 const VARIANTS: Readonly<Record<string, Readonly<Record<string, readonly [kind: Kind, push: Triple, bone: Bone | null, animation?: string]>>>> = {
   Ragdoll: {
@@ -271,7 +273,14 @@ const does: Controls = {
   toggle: () => { isPlaying = !isPlaying; },
 };
 const timeline = new Timeline(does);
-document.body.append(menu.build([], []), right, timeline.root);
+const wireframe = new Wireframe();
+const view = toolbar([
+  { title: "Skeleton", isOn: true, set: (isOn) => camera.layers[isOn ? "enable" : "disable"](SKELETON) },
+  { title: "Floor", isOn: true, set: (isOn) => { ground.visible = isOn; } },
+  { title: "Grid", isOn: true, set: (isOn) => { grid.visible = isOn; } },
+  { title: "Wireframe", isOn: false, set: (isOn) => { wireframe.isOn = isOn; } },
+]);
+document.body.append(menu.build([], []), right, view, timeline.root);
 const moments = new Map<string, readonly number[]>();
 /** The line of an animation that was chosen. One that is over has its handle at the end. */
 function line(part: string, animation: string, playing: { readonly name: string; readonly clip: Clip; readonly seconds: number } | null): Line {
@@ -348,5 +357,6 @@ renderer.setAnimationLoop((time) => {
   props.update(since);
   tell();
   controls.update();
+  wireframe.update([props.root, ...[lead, ...others].map(({ root }) => root), ...physics.dropped]);
   renderer.render(scene, camera);
 });

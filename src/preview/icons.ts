@@ -1,8 +1,8 @@
 import {
   AlarmClock, Anchor, Angry, Armchair, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUp, Axe, Backpack, Beef, BicepsFlexed, Bike, Blinds, Bomb, Bone, Box, Boxes, BrickWall, Briefcase, Camera, Car, CarFront, ChefHat,
-  Cigarette, CircleAlert, CircleParking, CloudLightning, Compass, CornerDownRight, createElement, Crosshair, DoorClosed, DoorOpen, Dumbbell, Eye, FileSearch, FlameKindling, Flag, Flashlight, Footprints, Grab, GripHorizontal, Guitar, Hammer, Hand,
+  Cigarette, CircleAlert, CircleParking, CloudLightning, Compass, CornerDownRight, createElement, Crosshair, DoorClosed, DoorOpen, Dumbbell, FileSearch, FlameKindling, Flag, Flashlight, Footprints, Grab, Grid3x3, GripHorizontal, Guitar, Hammer, Hand,
   HandFist, HandHeart, HandHelping, HandMetal, Handshake, Hash, HeartPulse, IdCard, type IconNode, Laugh, LayoutPanelLeft, Link, Lock, Martini, Megaphone, MessageCircle, MessageSquareWarning, Mountain, Move, MoveVertical, Music, PackageOpen,
-  PanelsTopLeft, Paperclip, Pause, PersonStanding, Play, Plane, Pointer, RefreshCw, Rabbit, Scan, Search, Shield, ShieldHalf, Shirt, ShoppingBasket, ShoppingCart, Siren, Skull, Smile, Speech, SquareArrowOutUpRight, Sword, Swords, Target, Toilet,
+  PanelsTopLeft, Paperclip, Pause, PersonStanding, Play, Plane, Pointer, RefreshCw, Rabbit, Scan, Search, Shield, ShieldHalf, Shirt, ShoppingBasket, ShoppingCart, Siren, Skull, Smile, Speech, Square, SquareArrowOutUpRight, Sword, Swords, Target, Toilet,
   Truck, Tv, Users, UserRoundX, VenetianMask, Volleyball, Warehouse, Waves, Weight, Wind, Wine, Wrench, X, Zap, BedDouble, Bandage,
 } from "lucide";
 
@@ -13,8 +13,9 @@ const ICONS: Readonly<Record<string, IconNode>> = {
   // Lines of the timeline
   Body: PersonStanding, Torso: Shirt, Hit: Zap, Physics: Weight,
   // Headings above all
-  Attachments: Paperclip, "Upper torso": Shirt, "Lower torso": Footprints, "Full torso": PersonStanding, Group: Users, View: Eye, Reactions: Zap, Tools: Wrench,
-  Skeleton: Bone,
+  Attachments: Paperclip, "Upper torso": Shirt, "Lower torso": Footprints, "Full torso": PersonStanding, Group: Users, Reactions: Zap, Tools: Wrench,
+  // Toolbar
+  Skeleton: Bone, Floor: Square, Grid: Grid3x3, Wireframe: Box,
   // Upper torso
   Weapons: Crosshair, "Hold and aim": Target, "Reload and care": RefreshCw, "Fire and throw": Bomb, Strike: Sword,
   Signals: Flag, Directions: Compass, Numbers: Hash, Orders: Megaphone,

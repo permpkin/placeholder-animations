@@ -26,7 +26,7 @@ Then open http://localhost:5180. The menu on the left has everything that people
 
 "Injuries" hurts an arm, a leg or both. Animations that have a variation for that use it from then on, and the timeline shows its name. Those are standing, walking, running, crouching and crawling for legs, and holding, aiming, reloading and throwing for arms. All others stay as they are.
 
-The body is made of plain blocks, with the joints of the skeleton drawn over them. "View" in the menu hides those.
+The body is made of plain blocks, with the joints of the skeleton drawn over them. The bar above the view shows or hides those, the floor and the grid, and draws everything as a wireframe.
 
 ## Let an assistant look at them
 

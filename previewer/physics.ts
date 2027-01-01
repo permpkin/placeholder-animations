@@ -127,6 +127,10 @@ export class Physics {
   get isOn(): boolean {
     return this.falling.size > 0;
   }
+  /** What fell out of their hands. */
+  get dropped(): readonly Object3D[] {
+    return [...this.falling.values()].flatMap(({ gun }) => gun ?? []);
+  }
   kindOf(who: Mannequin): Kind | null {
     return this.falling.get(who)?.kind ?? null;
   }
