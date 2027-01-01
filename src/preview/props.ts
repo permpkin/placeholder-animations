@@ -61,7 +61,7 @@ const NOTHING_ELSE: Surroundings = { around: () => [], moved: () => null, give: 
 
 const shape = new BoxGeometry().translate(0, 0.5, 0);
 const round = new SphereGeometry(0.5, 12, 8).translate(0, 0.5, 0);
-const colour = new MeshLambertMaterial({ color: 0x8d8a80 });
+const colour = new MeshLambertMaterial({ color: 0x9a9da1 });
 /** The light of a torch, from its tip down. */
 const beamShape = new ConeGeometry(0.45, 2.4, 20, 1, true).translate(0, -1.2, 0);
 const beamColour = new MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.22, depthWrite: false, side: DoubleSide });

@@ -28,6 +28,8 @@ export interface Library {
 export function offered(library: Library): (part: AnimationPart) => string[] {
   const bodies = (["legs", "whole"] as const).flatMap((part) => library.animationsOf(part));
   const partnersOnly = new Set(bodies.flatMap((name) => library.partnersOf(name)).map(({ animation }) => animation));
+  // Some just stand there, and so can anybody.
+  partnersOnly.delete("idle");
   return (part) => library.animationsOf(part).filter((name) => !partnersOnly.has(name));
 }
 

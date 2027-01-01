@@ -1,7 +1,8 @@
 import { type Object3D, Quaternion, Vector3 } from "three";
 import { type Bone, BONES, HAND_NUMBERS, isUpper } from "../src";
 import type { Actor } from "../src/preview";
-import { type Clip, Hands } from "../src/view";
+import { type Clip, Hands, HOOKS, isHook, KEEPERS } from "../src/view";
+import type { Weapon } from "./weapons";
 
 /** The torso turns these further than the legs do. It takes over the others. */
 const ADDS: ReadonlySet<Bone> = new Set(["spine", "chest", "neck", "head"]);
@@ -33,6 +34,9 @@ export class Mannequin implements Actor {
   private body: Playing;
   private torso: Playing | null = null;
   private hit: Playing | null = null;
+  private weapon: Weapon | null = null;
+  /** Whether the torso does what the legs want it to. */
+  private goesAlong = false;
   /** What the torso goes on with after something that doesn't repeat. */
   private hold: string | null = null;
   /** How everything was when the last change began, and how many seconds ago that was. */
@@ -75,18 +79,33 @@ export class Mannequin implements Actor {
     if (part === "torso") {
       if (repeats) this.hold = name;
       this.torso = playing;
+      this.goesAlong = false;
       return;
     }
     this.body = playing;
-    // Some say what to do with a weapon in place of a name, and there is none here.
-    if (torso !== null && this.clips.has(torso)) this.torso = this.start(torso);
+    // "aim" is for whatever weapon there is, and nothing without one.
+    const along = torso === "aim" ? (this.weapon?.aim ?? null) : torso;
+    if (along !== null) this.torso = this.start(along);
+    else if (this.goesAlong) this.torso = this.startHold();
+    this.goesAlong = along !== null;
   }
 
-  /** Ends whatever the torso goes on with, so that the arms move along with the legs again. */
+  /** Takes a weapon in place of the one before, or none. */
+  take(weapon: Weapon | null): void {
+    if (weapon === this.weapon) return;
+    this.weapon?.model.removeFromParent();
+    this.weapon = weapon;
+    this.relax();
+  }
+
+  /** Ends whatever the torso goes on with. The arms hold the weapon again, or move along with the legs. */
   relax(): void {
     this.remember(this.body.clip.animation.blend);
-    this.hold = null;
-    this.torso = null;
+    this.hold = this.weapon?.hold ?? null;
+    this.torso = this.startHold();
+  }
+  private startHold(): Playing | null {
+    return this.hold === null ? null : this.start(this.hold);
   }
 
   update(seconds: number): void {
@@ -98,7 +117,7 @@ export class Mannequin implements Actor {
     if (hit && isOver(hit)) this.hit = null;
     if (torso && isOver(torso)) {
       this.remember(torso.clip.animation.blend);
-      this.torso = this.hold === null ? null : this.start(this.hold);
+      this.torso = this.startHold();
     }
     const { next } = body.clip.animation;
     if (next !== null && isOver(body)) this.play(next);
@@ -142,5 +161,23 @@ export class Mannequin implements Actor {
     body.clip.hipsAt(body.seconds, this.hips);
     if (done < 1) this.hips.copy(place.copy(before.hips).lerp(this.hips, done));
     this.bones[0].position.copy(this.rest).add(this.hips);
+    if (this.weapon) this.hang(this.weapon.model, torso ?? body);
+  }
+
+  /** Puts the weapon where the animation that has the arms says. */
+  private hang(model: Object3D, { clip, seconds }: Playing): void {
+    const holder = clip.holderAt(seconds);
+    const bone = this.root.getObjectByName(isHook(holder) ? HOOKS[holder].bone : KEEPERS[holder])!;
+    if (isHook(holder)) {
+      const { grip, turn } = HOOKS[holder];
+      bone.add(model);
+      model.position.copy(grip);
+      model.quaternion.copy(turn);
+    } else if (model.parent !== bone) {
+      this.root.updateWorldMatrix(true, true);
+      // It stays as it is.
+      if (model.parent) bone.attach(model);
+      else bone.add(model);
+    }
   }
 }

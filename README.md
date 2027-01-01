@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5180. Type into the filter to find something. Whoever else an animation needs appears by themselves, and doors, chairs and other things are drawn as plain boxes. Vehicles that people sit in are not drawn, except for those that move by themselves.
+Then open http://localhost:5180. Type into the filter to find something. Whoever else an animation needs appears by themselves, doors, chairs and other things are drawn as plain boxes, and vehicles, guns and blades as simple grey models. An animation that is about a weapon has one that fits in the hands. At the top of the list you can choose another one or none for all of them.
 
 The body is Xbot from [Mixamo](https://www.mixamo.com/). Its file isn't part of this repository: the page loads it from the examples of Three.js, so it needs the internet, and `previewer/xbot.ts` gives it the sizes that the animations are made for.
 
@@ -58,7 +58,7 @@ import { parseAnimation } from "human-animation-pack";
 import { Clip, Hands } from "human-animation-pack/view";
 ```
 
-`previewer/mannequin.ts` is a short example of a character that plays legs, torso and hits at the same time. A project with characters and models of its own can build its page from `human-animation-pack/preview`: give `Props` an `Actor` and some `Surroundings`.
+`previewer/mannequin.ts` is a short example of a character that plays legs, torso and hits at the same time. A project with characters and models of its own can build its page from `human-animation-pack/preview`: give `Props` an `Actor` and some `Surroundings`. `vehiclesAround` says where vehicles stand, and `HOOKS` how a gun lies in a hand. `previewer/surroundings.ts` uses both.
 
 It is TypeScript without a build step, so the project needs a bundler that reads it, such as Vite.
 
