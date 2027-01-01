@@ -38,7 +38,7 @@ const ICONS: Readonly<Record<string, IconNode>> = {
   Arrests: Siren, Handcuffs: Link, Captives: Lock, "Stop and search": FileSearch, "Drag out": UserRoundX, "Car, left door": CarFront, "Car, right door": CarFront, "Humvee, left door": Truck, "Humvee, right door": Truck,
   Fights: Swords, Chokes: Angry, Stabs: Sword, Strikes: Hammer, "By hand": HandFist, Bodies: Skull, "On the shoulder": Backpack, Check: Scan, "Carry and drag": Grab, Care: HandHeart, "Make way": ArrowRight, Friends: Handshake,
   // Reactions
-  Hits: Zap, Head: Smile, Chest: Shirt, "Left shoulder": ArrowLeft, "Right shoulder": ArrowRight, "Left leg": Footprints, "Right leg": Footprints, "Shot down": Skull,
+  Hits: Zap, Head: Smile, Chest: Shirt, Elsewhere: Zap, "Left shoulder": ArrowLeft, "Right shoulder": ArrowRight, "Left leg": Footprints, "Right leg": Footprints, "Shot down": Skull,
   "Near misses": Wind, Front: ArrowDown, Behind: ArrowUp, Left: ArrowLeft, Right: ArrowRight, "Hit by a vehicle": Car, Tasered: CloudLightning, "Blasts, gas and fire": FlameKindling, Startled: CircleAlert, Flinches: HandHelping, Shocks: CircleAlert, Alerted: Siren,
   // Attachments, physics and tools
   "Blades and clubs": Axe, Ragdoll: Bone, Flinch: HeartPulse, Stagger: Move, "Fall and get up": ArrowDownUp, "Hit by a car": CarFront, Push: Pointer,

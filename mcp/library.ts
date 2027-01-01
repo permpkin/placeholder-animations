@@ -33,9 +33,9 @@ export function headings(all: Collection): ReadonlyMap<string, string> {
     for (const [name] of choices) found.set(name, path);
     for (const branch of branches) walk(branch, path);
   };
-  const { actions, reactions } = grouped(all, (name) => [name, () => undefined]);
+  const { actions, hits } = grouped(all, (name) => [name, () => undefined]);
   for (const branch of actions) walk(branch, "");
-  for (const branch of reactions) walk(branch, "Reactions");
+  for (const branch of hits) walk(branch, "Hits");
   return found;
 }
 

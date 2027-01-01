@@ -5,9 +5,12 @@ import type { Branch, Choice } from "./panel";
 /** Words in the name of an animation, and the headings that it is under because of them, from the outside in. */
 type Rule = readonly [words: RegExp, ...headings: string[]];
 
-/** What happens to somebody, whatever part of the body it moves. In all of these lists the first that fits counts, and their order is that of the menu. */
+/** In all of these lists the first that fits counts, and their order is that of the menu. */
+const HITS: readonly Rule[] = [
+  [/^hit-head/, "Head"], [/^hit-chest/, "Chest"], [/^hit-shoulder-left/, "Left shoulder"], [/^hit-shoulder-right/, "Right shoulder"], [/^hit-leg-left/, "Left leg"], [/^hit-leg-right/, "Right leg"], [/^hit-/, "Elsewhere"],
+];
+/** What else happens to somebody, whatever part of the body it moves. */
 const REACTIONS: readonly Rule[] = [
-  [/^hit-head/, "Hits", "Head"], [/^hit-chest/, "Hits", "Chest"], [/^hit-shoulder-left/, "Hits", "Left shoulder"], [/^hit-shoulder-right/, "Hits", "Right shoulder"], [/^hit-leg-left/, "Hits", "Left leg"], [/^hit-leg-right/, "Hits", "Right leg"], [/^hit-/, "Hits"],
   [/^shot-/, "Shot down"],
   [/^near-miss-front/, "Near misses", "Front"], [/^near-miss-behind/, "Near misses", "Behind"], [/^near-miss-left/, "Near misses", "Left"], [/^near-miss-right/, "Near misses", "Right"],
   [/^car-hit|^run-down/, "Hit by a vehicle"],
@@ -65,10 +68,10 @@ const BODY: Readonly<Record<AnimationPart, readonly [heading: string, rules: rea
   torso: ["Upper torso", UPPER], legs: ["Lower torso", LOWER], whole: ["Full torso", FULL], hit: ["Hits", []],
 };
 
-/** Animations as branches of a menu: what somebody does, by the part of the body, and what only happens to them. */
-export function grouped(library: Library, choice: (animation: string, part: AnimationPart) => Choice, without: ReadonlySet<string> = new Set()): { readonly actions: readonly Branch[]; readonly reactions: readonly Branch[] } {
+/** Animations as branches of a menu: what somebody does, by the part of the body, and what happens to them, and apart from that where they are hit. */
+export function grouped(library: Library, choice: (animation: string, part: AnimationPart) => Choice, without: ReadonlySet<string> = new Set()): { readonly actions: readonly Branch[]; readonly hits: readonly Branch[] } {
   const names = offered(library);
-  const [actions, reactions]: { title: string; order: number; choices: Choice[]; branches: typeof actions }[][] = [[], []];
+  const [actions, hits]: { title: string; order: number; choices: Choice[]; branches: typeof actions }[][] = [[], []];
   const put = (branches: typeof actions, [title, ...inside]: readonly string[], order: number, added: Choice): void => {
     let branch = branches.find((it) => it.title === title);
     if (!branch) branches.push((branch = { title, order, choices: [], branches: [] }));
@@ -85,10 +88,17 @@ export function grouped(library: Library, choice: (animation: string, part: Anim
     for (const name of names(part).sort()) {
       if (without.has(name)) continue;
       const added = choice(name, part);
+      const hit = fitting(HITS, name);
+      if (hit >= 0) {
+        const [, ...where] = HITS[hit];
+        put(hits, where, hit, added);
+        continue;
+      }
       const reaction = fitting(REACTIONS, name);
-      const [, ...reacts] = REACTIONS[reaction] ?? [];
       if (reaction >= 0) {
-        put(reactions, reacts, reaction, added);
+        const [, ...what] = REACTIONS[reaction];
+        // They come last.
+        put(actions, ["Reactions", ...what], 10_000 + reaction, added);
         continue;
       }
       const isGroup = library.partnersOf(name).length > 0;
@@ -100,6 +110,6 @@ export function grouped(library: Library, choice: (animation: string, part: Anim
     }
   });
   sort(actions);
-  sort(reactions);
-  return { actions, reactions };
+  sort(hits);
+  return { actions, hits };
 }

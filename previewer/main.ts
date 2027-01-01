@@ -111,7 +111,7 @@ const weapons = (names: readonly WeaponName[]): Choice[] => names.map((name) => 
 const WAYS: Readonly<Record<AnimationPart, { readonly run: (name: string) => void; readonly chosen: () => string }>> = {
   legs: { run: move, chosen: () => moves }, whole: { run: move, chosen: () => moves }, torso: { run: gesture, chosen: () => gestures }, hit: { run: strike, chosen: () => hit },
 };
-const { actions, reactions } = grouped(collection, (name, part) => [titled(name), () => { WAYS[part].run(name); isPlaying = true; }, () => WAYS[part].chosen() === name]);
+const { actions, hits } = grouped(collection, (name, part) => [titled(name), () => { WAYS[part].run(name); isPlaying = true; }, () => WAYS[part].chosen() === name]);
 const menu = new Panel("Filter", "/");
 menu.add({
   title: "Attachments",
@@ -161,8 +161,8 @@ happens.title("Physics");
 happens.add(...Object.entries(VARIANTS).map(([title, kinds]) => ({ title, choices: Object.keys(kinds).map((name): Choice => [name, () => void happen(name), () => variant === name]) })));
 happens.title("Tools");
 happens.add({ title: "Push", isOpen: true, choices: (Object.keys(PUSHES) as Push[]).map((name): Choice => [name, () => use(tool === name ? null : name), () => tool === name]) });
-happens.title("Reactions");
-happens.add(...reactions);
+happens.title("Hits");
+happens.add(...hits);
 const right = happens.build([], []);
 right.classList.add("right");
 /** Clicks that don't turn the view push whoever is under them, away from the camera. */

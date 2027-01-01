@@ -79,7 +79,7 @@ function animationServer(ask: AskPage): McpServer {
   const server = new McpServer({ name: "placeholder-animations", version: "0.1.0" }, { instructions: INSTRUCTIONS });
 
   server.registerTool("list_animations", {
-    description: "Finds animations by words in their name or in their heading in the menu, such as \"car door\" or \"reactions hits\". Gives name, part, seconds, whether it repeats, and the heading.",
+    description: "Finds animations by words in their name or in their heading in the menu, such as \"car door\" or \"near misses\". Gives name, part, seconds, whether it repeats, and the heading.",
     inputSchema: z.object({
       query: z.string().default("").describe("Words that all have to be in the name or heading"),
       part: z.enum(PARTS).optional(),
