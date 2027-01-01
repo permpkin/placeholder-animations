@@ -24,6 +24,7 @@
     "dev": "vite",
     "build": "vite build",
     "make": "node scripts/make.mjs",
+    "stills": "node scripts/stills.mjs",
     "typecheck": "tsc -p ."
   },
   "peerDependencies": {

@@ -27,10 +27,12 @@ The body is made of plain blocks, with the joints of the skeleton drawn over the
 | `animations/` | One JSON file for each animation, and `animations.json` with all names. Written by `npm run make`, so never change them by hand |
 | `source/` | The code that says where hips, feet, hands and gun are at a few moments of each |
 | `scripts/make.mjs` | Turns that into `animations/` |
+| `scripts/stills.mjs` | Draws moments of animations into a picture, without a browser |
 | `src/` | The format and its parser, the skeleton, the rest pose, and where things such as doors and horses are during an animation |
 | `src/view/` | `Clip` and `Hands`, which read an animation and bend fingers with Three.js |
 | `src/preview/` | What a previewer needs: the list of buttons, partners, and the boxes around an animation |
-| `previewer/` | The page, and the body that it shows |
+| `previewer/` | The page, the body that it shows, and the grey vehicles and weapons |
+| `.claude/skills/` | Instructions for Claude Code to make more of it |
 
 ## The format
 
@@ -74,10 +76,29 @@ npm run make
 
 That takes about a minute and writes all of `animations/` again. `source/rig.mjs` has the tools and `source/together.mjs` those for two people. A new file has to be imported in `scripts/make.mjs`. Afterwards `source/clearing.mjs` gets arms and legs out of the body and out of each other, so the result differs a little from the moments.
 
+To look at some without a browser, draw a row of moments for each:
+
+```bash
+npm run stills -- stills.png --view=left walk kick-body
+```
+
+It also prints how fast hands, feet and head get, which shows jumps, and the lowest point of the body, which shows feet in the ground. `--view` is `side`, `other-side`, `front`, `back`, `left`, `right` or `above`. `--weapon`, `--legs`, `--moments`, `--size`, `--wide` and `--tall` change the rest. Vehicles need `--wide=5 --tall=3.4`.
+
 - Give every action a wind-up, the action and a moment to settle. Hits take 0.1 to 0.2 seconds, wind-ups 0.3 to 0.5.
 - Hips and head move with everything that the hands do. Nothing is still for long.
 - A foot either stands or steps. Lift it between two places, and never let both slide.
 - Standing hips are at 0.84 m. The shoulder is at (0.17, 1.38, -0.06) and the arm is 0.48 m long to the wrist, so a target farther away is not reached.
+
+## With Claude Code
+
+There are two skills in `.claude/skills/`. Open this folder in [Claude Code](https://claude.com/claude-code) and type one of them, or just ask for what you need:
+
+| Skill | Does |
+| --- | --- |
+| `/new-animation` | Makes or changes animations in `source/`, writes them, and checks them with stills. `/new-animation somebody ties their shoe, and looks up in between` |
+| `/new-model` | Adds a plain grey vehicle, weapon or other thing to the previewer, in the size that the animations need. `/new-model a forklift` |
+
+They are plain text, so they also read well as a guide for people.
 
 ## Licence
 
