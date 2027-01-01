@@ -199,6 +199,7 @@ export const PATHS = {
   "table-close-laptop": { laptop: lifted(LAPTOP, [0, 108], [0.9, 108], [1.4, 45], [1.75, 0]) },
   "open-fridge": { fridge: swung(FRIDGE, [0, 0], [0.7, 0], [0.85, 6], [1.2, 45], [1.6, 90], [1.9, 100]) },
   "look-in-fridge": { fridge: swung(FRIDGE, [0, 100]) },
+  "take-from-fridge": { fridge: swung(FRIDGE, [0, 100]) },
   "close-fridge": { fridge: swung(FRIDGE, [0, 100], [0.6, 100], [1, 62], [1.3, 20], [1.45, 0]) },
   "open-microwave": { microwave: swung(MICROWAVE, [0, 0], [0.6, 0], [0.72, -8], [1.1, -60], [1.4, -100]) },
   "close-microwave": { microwave: swung(MICROWAVE, [0, -100], [0.55, -100], [0.85, -60], [1.1, -10], [1.18, 0]) },

@@ -75,6 +75,7 @@ import "../source/relief.mjs";
 import "../source/insects.mjs";
 import "../source/television.mjs";
 import "../source/kitchen.mjs";
+import "../source/shopping.mjs";
 import "../source/dancing.mjs";
 import "../source/car-boot.mjs";
 import "../source/traffic.mjs";

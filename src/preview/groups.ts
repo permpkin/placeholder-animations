@@ -41,7 +41,7 @@ const SITUATIONS: readonly Rule[] = [
   [/^drink|^eat|cigarette|^smoke|^cheers/, "Situational", "Things", "Eat, drink and smoke"],
   [/^hide|hide$|^stuck-in-box|^duck-into/, "Situational", "Hiding places"],
   [/^table|^plan-at/, "Situational", "Furniture", "Table"], [/chair|^sit$|^sit-down|^stand-up/, "Situational", "Furniture", "Chair"], [/toilet-sit|onto-toilet|^pee-|^wet/, "Situational", "Furniture", "Toilet"], [/tv$/, "Situational", "Furniture", "Television"], [/bed$/, "Situational", "Furniture", "Bed"],
-  [/^clerk|till$|^pay/, "Situational", "Work", "Shop"], [/^bartender/, "Situational", "Work", "Bar"], [/fridge|microwave/, "Situational", "Work", "Kitchen"], [/switch|power|aircon/, "Situational", "Work", "Switches"],
+  [/^clerk|till$|^pay/, "Situational", "Work", "Shop"], [/trolley$|trolley-(left|right)$/, "Situational", "Things", "Shopping trolley"], [/^bartender/, "Situational", "Work", "Bar"], [/fridge|microwave/, "Situational", "Work", "Kitchen"], [/switch|power|aircon/, "Situational", "Work", "Switches"],
   [/animal|poo$/, "Situational", "Animals"],
   [/^carry(?!-body)|leash/, "Situational", "Things", "Carry"], [/groceries/, "Situational", "Things", "Groceries"], [/^(?!shadow).*box$/, "Situational", "Things", "Boxes"], [/^(pick-up|place)-(item|small)/, "Situational", "Things", "Pick up and put down"], [/^(throw-underarm|toss-sidearm)/, "Situational", "Things", "Throw"],
   [/mask/, "Situational", "Things", "Mask"], [/binoculars|photo|film|letter|coin|flare|drone|^bandage(?!-leg)/, "Situational", "Things", "Use"],

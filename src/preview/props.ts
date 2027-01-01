@@ -304,6 +304,15 @@ const fridge: Box[] = [
   { size: [0.64, 1.7, 0.04], at: [-0.18, 0, 1.25] }, ...[0.06, 0.45, 0.8, 1.15, 1.68].map((y): Box => ({ size: [0.6, 0.03, 0.55], at: [-0.18, y, 0.97] })),
   ...[[-0.32, 0.83], [-0.05, 1.18], [-0.2, 0.48]].map(([x, y]): Box => ({ size: [0.12, 0.2, 0.12], at: [x, y, 0.9] })),
 ];
+/** A shopping trolley with its bar at 1.02 m, and a shelf or a chest beside it. */
+const trolley: Box[] = [
+  { size: [0.5, 0.03, 0.03], at: [0, 1.005, 0.415] }, { size: [0.44, 0.02, 0.75], at: [0, 0.5, 0.92] }, { size: [0.5, 0.45, 0.02], at: [0, 0.5, 1.3] }, { size: [0.5, 0.45, 0.02], at: [0, 0.5, 0.55] },
+  ...[0.25, -0.25].flatMap((x): Box[] => [{ size: [0.02, 0.45, 0.75], at: [x, 0.5, 0.92] }, { size: [0.03, 0.9, 0.03], at: [x, 0.1, 0.5] }, { size: [0.03, 0.1, 0.1], at: [x, 0, 0.55] }, { size: [0.03, 0.1, 0.1], at: [x, 0, 1.25] }, { size: [0.03, 0.03, 0.8], at: [x, 0.12, 0.9] }]),
+];
+const shelves = (m: number): Box[] => [{ size: [0.03, 1.9, 1.6], at: [m * 1, 0, 0] }, ...[0.15, 0.5, 0.85, 1.2, 1.55].map((y): Box => ({ size: [0.45, 0.03, 1.6], at: [m * 0.78, y - 0.03, 0] }))];
+const chest = (m: number): Box[] => [{ size: [0.9, 0.6, 1.7], at: [m, 0, 0] }, ...[[0.57, 1.7], [1.43, 1.7]].map(([x, long]): Box => ({ size: [0.05, 0.84, long], at: [m * x, 0, 0] }))];
+const WARE = [0.1, 0.18, 0.1] as const;
+const bought = (hand: "left" | "right", from: number, until: number, at: Triple): Box[] => [{ size: WARE, at, held: [from, until, hand] }];
 const microwave: Box[] = [
   { size: [1.8, 0.9, 0.6], at: [0, 0, 0.65] }, { size: [0.13, 0.3, 0.34], at: [-0.185, 0.9, 0.61] }, { size: [0.36, 0.02, 0.34], at: [0.07, 0.9, 0.61] }, { size: [0.36, 0.02, 0.34], at: [0.07, 1.18, 0.61] },
   { size: [0.02, 0.3, 0.34], at: [0.24, 0.9, 0.61] }, { size: [0.5, 0.3, 0.02], at: [0, 0.9, 0.78] }, ...[0.07, 0.17, 0.21, 0.25].map((y): Box => ({ size: [0.08, 0.025, 0.01], at: [-0.185, 0.9 + y - 0.0125, 0.435] })),
@@ -421,7 +430,17 @@ const PROPS: Readonly<Record<string, readonly Box[]>> = {
   "turn-off-tv": [...couch, ...television, ...remote(0, 2.15)],
   "open-fridge": fridge,
   "look-in-fridge": fridge,
+  "take-from-fridge": [...fridge, ...bought("left", 0.95, Infinity, [0, 1.15, 0.7])],
   "close-fridge": fridge,
+  "push-trolley": trolley,
+  "put-in-trolley": [...trolley, ...bought("left", 0, 1.02, [0.05, 0.52, 0.75])],
+  ...Object.fromEntries((["left", "right"] as const).flatMap((side) => {
+    const m = side === "left" ? 1 : -1;
+    return [
+      [`take-to-trolley-${side}`, [...trolley, ...shelves(m), ...bought(side, 1.35, 3.02, [0, 0.52, 0.8])]],
+      [`take-low-to-trolley-${side}`, [...trolley, ...chest(m), ...bought(side, 1.35, 3.02, [0, 0.52, 0.8])]],
+    ] as const;
+  })),
   "open-microwave": microwave,
   "close-microwave": microwave,
   "push-microwave-buttons": microwave,
