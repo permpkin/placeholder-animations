@@ -1,24 +1,8 @@
-import { CapsuleGeometry, Group, Mesh, MeshLambertMaterial, Object3D, Quaternion, Vector3 } from "three";
-import { type Bone, BONES, type BodySide, fingerBones, FINGERS, HAND_NUMBERS, isUpper, parentOf, PLACES } from "../src";
+import { type Object3D, Quaternion, Vector3 } from "three";
+import { type Bone, BONES, HAND_NUMBERS, isUpper } from "../src";
 import type { Actor } from "../src/preview";
 import { type Clip, Hands } from "../src/view";
 
-/** Metres that each part is thick, and the bone that it ends at. */
-const PARTS: readonly (readonly [from: string, to: string, thick: number])[] = [
-  ["hips", "chest", 0.27], ["chest", "neck", 0.3], ["neck", "head", 0.11],
-  ...(["left", "right"] as const).flatMap((side) => [
-    [`${side}Shoulder`, `${side}UpperArm`, 0.13], [`${side}UpperArm`, `${side}LowerArm`, 0.095], [`${side}LowerArm`, `${side}Hand`, 0.075], [`${side}Hand`, `${side}MiddleFinger`, 0.06],
-    [`${side}UpperLeg`, `${side}LowerLeg`, 0.145], [`${side}LowerLeg`, `${side}Foot`, 0.105], [`${side}Foot`, `${side}Toes`, 0.075],
-    ...FINGERS.flatMap((finger) => {
-      const [first, middle, tip] = fingerBones(side, finger);
-      return [[first, middle, 0.019], [middle, tip, 0.017]] as const;
-    }),
-  ] as const),
-];
-/** Metres from the joint of the head up to its middle, how thick it is, and how long it is without its round ends. */
-const HEAD = { up: 0.11, thick: 0.18, long: 0.07 };
-/** Metres that a nose sticks out, so that one can see where somebody looks. */
-const NOSE = { up: 0.1, ahead: 0.095, thick: 0.03 };
 /** The torso turns these further than the legs do. It takes over the others. */
 const ADDS: ReadonlySet<Bone> = new Set(["spine", "chest", "neck", "head"]);
 const IDLE = "idle";
@@ -40,9 +24,8 @@ const turnOf = ({ clip, seconds }: Playing, bone: number, out: Quaternion): Quat
   return out.fromArray(numbers);
 };
 
-/** A plain body with the sizes that the animations are made for. It plays one animation of the legs or the whole body, one of the torso and a hit, all at once. */
+/** A body that moves. It plays one animation of the legs or the whole body, one of the torso and a hit, all at once. */
 export class Mannequin implements Actor {
-  readonly root = new Group();
   private readonly bones: readonly Object3D[];
   private readonly hands: Hands;
   private readonly rest: Vector3;
@@ -58,41 +41,12 @@ export class Mannequin implements Actor {
   private since = 1;
   private blend = 1;
 
-  constructor(private readonly clips: ReadonlyMap<string, Clip>, color: number) {
-    const all = new Map(Object.keys(PLACES).map((name) => [name, Object.assign(new Object3D(), { name })]));
-    const find = (name: string): Object3D => all.get(name)!;
-    const attach = (name: string, to: string): void => {
-      find(name).position.set(...PLACES[name]).sub(new Vector3(...PLACES[to]));
-      find(to).add(find(name));
-    };
-    for (const bone of BONES) {
-      const parent = parentOf(bone);
-      if (parent) attach(bone, parent);
-    }
-    for (const side of ["left", "right"] satisfies BodySide[]) for (const finger of FINGERS) {
-      const names = fingerBones(side, finger);
-      names.forEach((name, i) => attach(name, i === 0 ? `${side}Hand` : names[i - 1]));
-    }
+  /** `root` has the bones of `src/skeleton.ts` in it, by their names. */
+  constructor(private readonly clips: ReadonlyMap<string, Clip>, readonly root: Object3D) {
+    const find = (name: string): Object3D => root.getObjectByName(name)!;
     this.bones = BONES.map(find);
-    const [hips] = this.bones;
-    hips.position.set(...PLACES.hips);
-    this.rest = hips.position.clone();
-    this.root.add(hips);
+    this.rest = this.bones[0].position.clone();
     this.hands = new Hands(find);
-
-    const paint = new MeshLambertMaterial({ color });
-    const limb = (on: string, from: Vector3, to: Vector3, thick: number): void => {
-      const way = to.clone().sub(from);
-      const mesh = new Mesh(new CapsuleGeometry(thick / 2, way.length(), 4, 12), paint);
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.position.copy(from).addScaledVector(way, 0.5);
-      mesh.quaternion.setFromUnitVectors(Object3D.DEFAULT_UP, way.normalize());
-      find(on).add(mesh);
-    };
-    for (const [from, to, thick] of PARTS) limb(from, new Vector3(), new Vector3(...PLACES[to]).sub(new Vector3(...PLACES[from])), thick);
-    limb("head", new Vector3(0, HEAD.up - HEAD.long / 2, 0), new Vector3(0, HEAD.up + HEAD.long / 2, 0), HEAD.thick);
-    limb("head", new Vector3(0, NOSE.up, NOSE.ahead - 0.02), new Vector3(0, NOSE.up, NOSE.ahead), NOSE.thick);
-
     this.before = { turns: BONES.map(() => new Quaternion()), hips: new Vector3(), fingers: new Float32Array(this.fingers.length) };
     this.body = this.start(IDLE);
     this.pose();

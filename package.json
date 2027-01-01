@@ -2,6 +2,7 @@
   "name": "human-animation-pack",
   "version": "0.1.0",
   "description": "Animations for human characters, the code that makes them, and a page to look at them",
+  "license": "CC-BY-4.0",
   "private": true,
   "type": "module",
   "sideEffects": false,

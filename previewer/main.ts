@@ -1,10 +1,11 @@
-import { AmbientLight, Color, DirectionalLight, GridHelper, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
+import { AmbientLight, Color, DirectionalLight, GridHelper, Mesh, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Timer, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { advance, begin, offered, Panel, Props, titled } from "../src/preview";
 import { Collection } from "./collection";
 import { Mannequin } from "./mannequin";
+import { Xbot } from "./xbot";
 
-const COLORS = { lead: 0xc9b08a, others: [0x7f9cb8, 0x9bb07f], ground: 0x4b5158, sky: 0x2a2f36 };
+const COLORS = { others: [0x6fa8dc, 0x9ccc65], ground: 0x4b5158, sky: 0x2a2f36 };
 /** Longest step in seconds, so that nothing jumps after the page was hidden. */
 const LONGEST_STEP = 0.1;
 
@@ -30,9 +31,12 @@ const controls = new OrbitControls(camera, canvas);
 controls.target.set(-0.5, 0.95, 0);
 controls.enableDamping = true;
 
-const collection = await Collection.load();
-const lead = new Mannequin(collection.clips, COLORS.lead);
-const others = COLORS.others.map((color) => new Mannequin(collection.clips, color));
+const [collection, xbot] = await Promise.all([Collection.load(), Xbot.load()]).catch((error: unknown) => {
+  help.textContent = "The animations or the model of the body couldn't be loaded. The model comes from the internet.";
+  throw error;
+});
+const lead = new Mannequin(collection.clips, xbot.body(() => {}));
+const others = COLORS.others.map((color) => new Mannequin(collection.clips, xbot.body((material) => { if (material instanceof MeshStandardMaterial) material.color.set(color); })));
 const props = new Props(lead);
 scene.add(lead.root, props.root, ...others.map(({ root }) => root));
 

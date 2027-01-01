@@ -16,6 +16,8 @@ npm run dev
 
 Then open http://localhost:5180. Type into the filter to find something. Whoever else an animation needs appears by themselves, and doors, chairs and other things are drawn as plain boxes. Vehicles that people sit in are not drawn, except for those that move by themselves.
 
+The body is Xbot from [Mixamo](https://www.mixamo.com/). Its file isn't part of this repository: the page loads it from the examples of Three.js, so it needs the internet, and `previewer/xbot.ts` gives it the sizes that the animations are made for.
+
 ## What is where
 
 | Folder | Holds |
@@ -26,7 +28,7 @@ Then open http://localhost:5180. Type into the filter to find something. Whoever
 | `src/` | The format and its parser, the skeleton, the rest pose, and where things such as doors and horses are during an animation |
 | `src/view/` | `Clip` and `Hands`, which read an animation and bend fingers with Three.js |
 | `src/preview/` | What a previewer needs: the list of buttons, partners, and the boxes around an animation |
-| `previewer/` | The page, with a plain mannequin |
+| `previewer/` | The page, and the body that it shows |
 
 ## The format
 
@@ -74,3 +76,11 @@ That takes about a minute and writes all of `animations/` again. `source/rig.mjs
 - Hips and head move with everything that the hands do. Nothing is still for long.
 - A foot either stands or steps. Lift it between two places, and never let both slide.
 - Standing hips are at 0.84 m. The shoulder is at (0.17, 1.38, -0.06) and the arm is 0.48 m long to the wrist, so a target farther away is not reached.
+
+## Licence
+
+[Creative Commons Attribution 4.0](LICENSE): use, change and share all of this, also in something that you sell, as long as you give credit and say if you changed it. This is enough:
+
+> Human animation pack by permpkin, https://github.com/permpkin/human-animation-pack, CC BY 4.0
+
+Xbot isn't part of this and has the terms of Mixamo.
